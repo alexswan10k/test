@@ -31,6 +31,7 @@ A collection of interactive web-based experiments, games, and tools built with H
 - **Mermaid Studio**: A visual multi-mode Mermaid editor (React via CDN) — draggable canvases for flowcharts, class/ER/state diagrams plus sequence lanes, gantt bars and pie slices, all two-way synced with the source
 - **Modular Synth**: A modular synthesizer
 - **Multi Note Todo**: A multi-note todo list
+- **Chromatic Gravity Painter**: Full-screen canvas demo where an invisible gravity well steers colorful orbiting particle trails
 - **Particle Fireworks**: A particle fireworks simulation
 - **Kinetic Aurora Canvas**: Full-screen animated aurora ribbons with pointer steering, click/tap color bursts, and reduced-motion support
 - **Personal Expense Survival Calculator**: Calculate how long your savings will last with inflation and investment risk
