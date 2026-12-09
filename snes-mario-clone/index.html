@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Super Mario World — SNES-style fan platformer</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="cabinet">
+    <div class="bezel">
+      <canvas id="game" width="400" height="240" aria-label="Super Mario World fan platformer"></canvas>
+      <div class="scanlines" aria-hidden="true"></div>
+    </div>
+    <footer class="controls">
+      <span><kbd>←</kbd><kbd>→</kbd> move</span>
+      <span><kbd>Z</kbd> jump</span>
+      <span><kbd>X</kbd> run</span>
+      <span><kbd>C</kbd> spin jump</span>
+      <span><kbd>Enter</kbd> pause</span>
+      <span><kbd>M</kbd> mute</span>
+      <span class="dim">gamepad supported</span>
+    </footer>
+  </main>
+
+  <script src="js/utils.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/sprites.js"></script>
+  <script src="js/level.js"></script>
+  <script src="js/entities.js"></script>
+  <script src="js/camera.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/game.js"></script>
+  <script>
+    Sprites.init();
+    window.game = new Game(document.getElementById('game'));
+  </script>
+</body>
+</html>

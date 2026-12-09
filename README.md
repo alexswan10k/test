@@ -42,6 +42,7 @@ A collection of interactive web-based experiments, games, and tools built with H
 - **Space Game**: A space-themed game
 - **Space Game Site**: Website for the space game
 - **Sprite Sheet Generator**: Tool for generating sprite sheets
+- **Super Mario World Clone**: SNES-style fan platformer with enemies, power-ups, pipes and a flagpole finish — procedural pixel art and chiptune audio, no dependencies
 - **Time Tracker**: A time tracking application
 - **Virtual Aquarium**: A virtual aquarium simulation
 - **Vector Visualization**: Interactive 2D and 3D vector operations with dot and cross products
