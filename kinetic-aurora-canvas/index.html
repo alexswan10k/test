@@ -123,6 +123,7 @@
       const ctx = canvas.getContext('2d');
       const badge = document.getElementById('motionBadge');
       const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+      let reducedMotion = motionQuery.matches;
 
       const state = {
         w: 0,
@@ -137,7 +138,8 @@
         pointerActive: false,
         bursts: [],
         animating: false,
-        raf: 0
+        raf: 0,
+        motionQuery
       };
 
       const ribbons = [
@@ -151,11 +153,11 @@
       const stars = [];
 
       function prefersReducedMotion() {
-        return motionQuery.matches;
+        return reducedMotion;
       }
 
-      function updateBadge() {
-        badge.textContent = prefersReducedMotion() ? 'Reduced motion' : 'Live motion';
+      function updateBadge(isReduced = prefersReducedMotion()) {
+        badge.textContent = isReduced ? 'Reduced motion' : 'Live motion';
       }
 
       function clamp(value, min, max) {
@@ -504,8 +506,11 @@
       window.addEventListener('keydown', onKeyDown);
 
       // Keep in sync if OS preference changes.
-      const onMotionChange = () => {
-        updateBadge();
+      const onMotionChange = (event) => {
+        reducedMotion = event && typeof event.matches === 'boolean'
+          ? event.matches
+          : motionQuery.matches;
+        updateBadge(reducedMotion);
         startAnimation();
       };
       if (typeof motionQuery.addEventListener === 'function') {
