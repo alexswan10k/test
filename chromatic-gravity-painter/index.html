@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chromatic Gravity Painter</title>
+  <style>
+    :root {
+      --bg: #05070d;
+      --panel: rgba(10, 14, 24, 0.62);
+      --line: rgba(160, 190, 255, 0.18);
+      --text: #e8eefc;
+      --muted: #9aa8c7;
+      --accent: #8fd3ff;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(ellipse at 50% 30%, #10182a 0%, var(--bg) 70%);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+    .hud {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      max-width: min(420px, calc(100vw - 28px));
+      padding: 12px 14px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+      pointer-events: none;
+      user-select: none;
+    }
+    .hud h1 {
+      margin: 0 0 6px;
+      font-size: 16px;
+      font-weight: 650;
+      letter-spacing: 0.02em;
+      color: #f3f7ff;
+    }
+    .hud p {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+    .hud .keys {
+      margin-top: 8px;
+      color: #c8d6f2;
+    }
+    .hud kbd {
+      display: inline-block;
+      min-width: 1.4em;
+      padding: 1px 5px;
+      border-radius: 5px;
+      border: 1px solid rgba(170, 200, 255, 0.28);
+      background: rgba(255, 255, 255, 0.06);
+      font: inherit;
+      font-size: 11px;
+      color: var(--accent);
+    }
+    .status {
+      margin-top: 8px;
+      font-size: 11px;
+      color: #8ea3cc;
+    }
+    @media (max-width: 560px) {
+      .hud { padding: 10px 12px; }
+      .hud h1 { font-size: 15px; }
+      .hud p { font-size: 11px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="c" aria-label="Chromatic gravity painting canvas" role="img"></canvas>
+  <div class="hud" aria-hidden="true">
+    <h1>Chromatic Gravity Painter</h1>
+    <p>Steer the invisible gravity well to pull color into orbit. Tap or click to burst a new orbiting pulse.</p>
+    <p class="keys"><kbd>Space</kbd> clear particles &nbsp; <kbd>R</kbd> reset scene</p>
+    <p class="status" id="status">Trails: on</p>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const canvas = document.getElementById("c");
+      const ctx = canvas.getContext("2d");
+      const statusEl = document.getElementById("status");
+
+      const TAU = Math.PI * 2;
+      const MAX_PARTICLES = 1400;
+      const BASE_COUNT = 520;
+      const PULSE_COUNT = 90;
+
+      const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+      let reducedMotion = reducedMotionQuery.matches;
+
+      const state = {
+        w: 0,
+        h: 0,
+        dpr: 1,
+        particles: [],
+        well: { x: 0, y: 0, active: false },
+        lastTime: 0,
+        hueBase: Math.random() * 360
+      };
+
+      function rand(min, max) {
+        return Math.random() * (max - min) + min;
+      }
+
+      function clamp(v, min, max) {
+        return Math.max(min, Math.min(max, v));
+      }
+
+      function makeParticle(x, y, vx, vy, hue, life) {
+        return {
+          x: x,
+          y: y,
+          vx: vx,
+          vy: vy,
+          hue: hue,
+          life: life,
+          maxLife: life,
+          size: rand(0.8, 2.2)
+        };
+      }
+
+      function spawnParticle(originX, originY, spreadSpeed) {
+        const angle = rand(0, TAU);
+        const radius = rand(0, Math.min(state.w, state.h) * 0.35);
+        const x = originX + Math.cos(angle) * radius * rand(0.2, 1);
+        const y = originY + Math.sin(angle) * radius * rand(0.2, 1);
+        const speed = rand(0.05, spreadSpeed);
+        const dir = rand(0, TAU);
+        const hue = (state.hueBase + rand(-50, 50) + 360) % 360;
+        return makeParticle(x, y, Math.cos(dir) * speed, Math.sin(dir) * speed, hue, rand(260, 520));
+      }
+
+      function seedScene() {
+        state.particles.length = 0;
+        state.hueBase = Math.random() * 360;
+        const cx = state.w * 0.5;
+        const cy = state.h * 0.5;
+        const count = Math.floor(BASE_COUNT * clamp((state.w * state.h) / (1280 * 720), 0.55, 1.2));
+        for (let i = 0; i < count; i++) {
+          state.particles.push(spawnParticle(cx, cy, 0.6));
+        }
+        if (!state.well.active) {
+          state.well.x = cx;
+          state.well.y = cy;
+        }
+      }
+
+      function clearParticles() {
+        state.particles.length = 0;
+      }
+
+      function resetScene() {
+        clearParticles();
+        seedScene();
+        paintBackground(true);
+      }
+
+      function trimParticles() {
+        if (state.particles.length > MAX_PARTICLES) {
+          state.particles.splice(0, state.particles.length - MAX_PARTICLES);
+        }
+      }
+
+      function addOrbitingPulse(x, y) {
+        const count = PULSE_COUNT;
+        const baseHue = Math.random() * 360;
+        for (let i = 0; i < count; i++) {
+          const angle = (i / count) * TAU + rand(-0.03, 0.03);
+          const radius = rand(8, 28);
+          const px = x + Math.cos(angle) * radius;
+          const py = y + Math.sin(angle) * radius;
+          // Tangential velocity creates an orbiting pulse around the tap point.
+          const tangent = angle + Math.PI / 2;
+          const speed = rand(1.4, 3.2);
+          const inward = rand(-0.35, 0.15);
+          const vx = Math.cos(tangent) * speed + Math.cos(angle) * inward;
+          const vy = Math.sin(tangent) * speed + Math.sin(angle) * inward;
+          const hue = (baseHue + i * 2.2 + rand(-8, 8) + 360) % 360;
+          const p = makeParticle(px, py, vx, vy, hue, rand(180, 340));
+          p.size = rand(1.2, 2.8);
+          state.particles.push(p);
+        }
+        // A small central sparkle burst to make the pulse feel immediate.
+        for (let j = 0; j < 24; j++) {
+          const a = rand(0, TAU);
+          const s = rand(0.2, 1.2);
+          const hue = (baseHue + rand(-20, 20) + 360) % 360;
+          state.particles.push(makeParticle(x, y, Math.cos(a) * s, Math.sin(a) * s, hue, rand(120, 220)));
+        }
+        trimParticles();
+      }
+
+      function resize() {
+        const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
+        const w = Math.floor(window.innerWidth);
+        const h = Math.floor(window.innerHeight);
+        state.dpr = dpr;
+        state.w = w;
+        state.h = h;
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (!state.well.active) {
+          state.well.x = w * 0.5;
+          state.well.y = h * 0.5;
+        } else {
+          state.well.x = clamp(state.well.x, 0, w);
+          state.well.y = clamp(state.well.y, 0, h);
+        }
+        paintBackground(true);
+      }
+
+      function paintBackground(full) {
+        ctx.save();
+        ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+        ctx.globalCompositeOperation = "source-over";
+        if (full || reducedMotion) {
+          ctx.fillStyle = "#05070d";
+          ctx.fillRect(0, 0, state.w, state.h);
+          // subtle vignette
+          const g = ctx.createRadialGradient(
+            state.w * 0.5, state.h * 0.4, Math.min(state.w, state.h) * 0.05,
+            state.w * 0.5, state.h * 0.5, Math.max(state.w, state.h) * 0.75
+          );
+          g.addColorStop(0, "rgba(20, 30, 55, 0.25)");
+          g.addColorStop(1, "rgba(0, 0, 0, 0)");
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, state.w, state.h);
+        } else {
+          ctx.fillStyle = "rgba(5, 7, 13, 0.12)";
+          ctx.fillRect(0, 0, state.w, state.h);
+        }
+        ctx.restore();
+      }
+
+      function updateParticle(p, dt) {
+        const dx = state.well.x - p.x;
+        const dy = state.well.y - p.y;
+        const distSq = dx * dx + dy * dy + 1400;
+        const dist = Math.sqrt(distSq);
+        // Gravity well plus a gentle swirl to encourage orbits.
+        const pull = 2200 / distSq;
+        p.vx += (dx / dist) * pull * dt;
+        p.vy += (dy / dist) * pull * dt;
+        const swirl = 18 / distSq;
+        p.vx += (-dy) * swirl * dt;
+        p.vy += (dx) * swirl * dt;
+
+        // Soft damping keeps motion stable.
+        const damp = Math.pow(0.985, dt * 0.06);
+        p.vx *= damp;
+        p.vy *= damp;
+
+        // Speed cap prevents blow-ups.
+        const speed = Math.hypot(p.vx, p.vy);
+        const maxSpeed = 3.2;
+        if (speed > maxSpeed) {
+          const s = maxSpeed / (speed || 1);
+          p.vx *= s;
+          p.vy *= s;
+        }
+
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt * 0.06;
+
+        // Wrap around edges so the painting stays alive.
+        const margin = 24;
+        if (p.x < -margin) p.x = state.w + margin;
+        if (p.x > state.w + margin) p.x = -margin;
+        if (p.y < -margin) p.y = state.h + margin;
+        if (p.y > state.h + margin) p.y = -margin;
+
+        // Gently refresh hue over time.
+        p.hue = (p.hue + dt * 0.01) % 360;
+      }
+
+      function drawParticle(p) {
+        const alpha = clamp(p.life / p.maxLife, 0.08, 0.9);
+        ctx.fillStyle = "hsla(" + p.hue.toFixed(1) + ", 90%, 65%, " + alpha.toFixed(3) + ")";
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, TAU);
+        ctx.fill();
+      }
+
+      function frame(now) {
+        requestAnimationFrame(frame);
+        if (!state.lastTime) {
+          state.lastTime = now;
+          paintBackground(true);
+          return;
+        }
+        const dt = Math.min(32, now - state.lastTime);
+        state.lastTime = now;
+
+        paintBackground(false);
+
+        // Fade out / recycle dead particles by respawning a few near the well.
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const p = state.particles[i];
+          updateParticle(p, dt);
+          if (p.life <= 0) {
+            // Recycle to keep the scene lively.
+            const ox = state.well.x + rand(-80, 80);
+            const oy = state.well.y + rand(-80, 80);
+            state.particles[i] = spawnParticle(ox, oy, 0.8);
+            continue;
+          }
+          drawParticle(p);
+        }
+
+        // A faint indicator of the gravity well (subtle, not a UI control).
+        if (state.well.active) {
+          ctx.save();
+          ctx.globalCompositeOperation = "source-over";
+          ctx.strokeStyle = "rgba(150, 200, 255, 0.10)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(state.well.x, state.well.y, 18, 0, TAU);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      function setWellFromEvent(event) {
+        const rect = canvas.getBoundingClientRect();
+        state.well.x = clamp(event.clientX - rect.left, 0, state.w);
+        state.well.y = clamp(event.clientY - rect.top, 0, state.h);
+        state.well.active = true;
+      }
+
+      function onPointerMove(event) {
+        setWellFromEvent(event);
+      }
+
+      function onPointerDown(event) {
+        setWellFromEvent(event);
+        addOrbitingPulse(state.well.x, state.well.y);
+        // Prevent touch scrolling/zoom gestures from interfering.
+        if (event.pointerType === "touch") {
+          event.preventDefault();
+        }
+      }
+
+      function onPointerLeave() {
+        // Keep last known well position; no hard disable needed.
+      }
+
+      function updateStatus() {
+        statusEl.textContent = "Trails: " + (reducedMotion ? "off (reduced motion)" : "on");
+      }
+
+      function onKeyDown(event) {
+        if (event.metaKey || event.ctrlKey || event.altKey) return;
+        const key = event.key.toLowerCase();
+        if (key === " " || event.code === "Space") {
+          event.preventDefault();
+          clearParticles();
+          paintBackground(true);
+          return;
+        }
+        if (key === "r") {
+          event.preventDefault();
+          resetScene();
+        }
+      }
+
+      function onMotionPreferenceChange(event) {
+        reducedMotion = event.matches;
+        updateStatus();
+        paintBackground(true);
+      }
+
+      function init() {
+        updateStatus();
+        resize();
+        seedScene();
+        paintBackground(true);
+        // Expose minimal state for smoke testing/debugging (no behavior impact).
+        window.__cgpState = state;
+
+        window.addEventListener("resize", resize);
+        window.addEventListener("orientationchange", resize);
+        window.addEventListener("keydown", onKeyDown);
+
+        canvas.addEventListener("pointermove", onPointerMove);
+        canvas.addEventListener("pointerdown", onPointerDown);
+        canvas.addEventListener("pointerleave", onPointerLeave);
+
+        if (typeof reducedMotionQuery.addEventListener === "function") {
+          reducedMotionQuery.addEventListener("change", onMotionPreferenceChange);
+        } else if (typeof reducedMotionQuery.addListener === "function") {
+          reducedMotionQuery.addListener(onMotionPreferenceChange);
+        }
+
+        requestAnimationFrame(frame);
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
