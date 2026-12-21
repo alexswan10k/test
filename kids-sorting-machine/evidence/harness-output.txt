@@ -1,0 +1,261 @@
+URL: file:///Users/alex/orca/workspaces/vibe-exps/kid-sort/kids-sorting-machine/index.html
+PointerEvent typeof: undefined
+  ok: PointerEvent deleted
+  ok: starts on home, no rule dealt yet
+  ok: no AudioContext created before first tap
+  ok: sloppy start home monster: {'elKey': '#homeMonsterBtn'}
+  tap wander        leaf=False home monster: fires=1
+  ok: exactly once: home monster wander fires=1
+  ok: home monster narrates traits: 'I am blue. I have two eyes. My head is round!'
+  ok: AudioContext created lazily on first tap
+  ok: home monster speech matches its SVG traits
+  ok: real touchscreen tap starts game
+  ok: L1 is colour rule: {'kind': 'colour', 'posSide': 1, 'dim': 'colour', 'value': 'blue', 'dims': None, 'values': None, 'key': 'colour|1|blue'}
+  ok: play narrates the first rule: 'Put blue monsters in the bin with the blue picture! Red monsters go in the other bin. Tap a bin!'
+  fit L1: {'bad': [], 'appBottom': 624, 'inner': [1024, 768], 'scrollW': 1024, 'scrollH': 768, 'appH': 624}
+  ok: L1 fit clean: []
+  ok: sloppy start prompt bubble: {'elKey': '#promptBtn'}
+  tap corner        leaf=False prompt bubble: fires=1
+  ok: exactly once: prompt bubble corner fires=1
+  ok: prompt tap re-speaks rule exactly once
+  ok: sloppy start monster (SVG leaf): {'elKey': '#monsterBtn'}
+  tap wander        leaf=True monster (SVG leaf): fires=1
+  ok: exactly once: monster (SVG leaf) wander fires=1
+  ok: monster narrates traits: 'I am blue. I have two eyes. My head is square!'
+  ok: monster speech matches dealt traits
+== L1 colour ==
+  ok: sloppy start L1 wrong bin (colour): {'elKey': '#binLeft'}
+  tap wander        leaf=False L1 wrong bin (colour): fires=1
+  ok: exactly once: L1 wrong bin (colour) wander fires=1
+  ok: wrong sort: monster stays
+  ok: wrong sort: no dot, no count
+  ok: wrong sort narrates retry: 'Try the other bin! Blue ones go in the bin with the blue picture.'
+  ok: wrong sort names the target bin picture: 'Try the other bin! Blue ones go in the bin with the blue picture.'
+  ok: wrong sort pulses the correct bin
+  ok: play_correct not called during celebration
+  ok: sloppy start L1 correct bin (colour, SVG leaf): {'elKey': '#binRight'}
+  tap plain         leaf=True L1 correct bin (colour, SVG leaf): fires=1
+  ok: exactly once: L1 correct bin (colour, SVG leaf) plain fires=1
+  ok: correct sort counts once (total 0->1)
+  ok: correct colour sort fills one dot
+  ok: hint pulse cleared after correct sort
+  ok: correct sort names colour rule: 'Yes! Great sorting! Blue ones go in the bin with the blue picture.'
+  ok: play_correct not called during celebration
+  ok: sloppy start correct bin L1: {'elKey': '#binLeft'}
+  tap plain         leaf=False correct bin L1: fires=1
+  ok: exactly once: correct bin L1 plain fires=1
+  ok: correct sort counts once (total 1->2)
+  ok: play_correct not called during celebration
+  ok: sloppy start correct bin L1: {'elKey': '#binLeft'}
+  tap plain         leaf=False correct bin L1: fires=1
+  ok: exactly once: correct bin L1 plain fires=1
+  ok: correct sort counts once (total 2->3)
+  ok: play_correct not called during celebration
+  ok: sloppy start correct bin L1: {'elKey': '#binRight'}
+  tap plain         leaf=False correct bin L1: fires=1
+  ok: exactly once: correct bin L1 plain fires=1
+  ok: correct sort counts once (total 3->4)
+  ok: play_correct not called during celebration
+  ok: sloppy start correct bin L1: {'elKey': '#binLeft'}
+  tap plain         leaf=False correct bin L1: fires=1
+  ok: exactly once: correct bin L1 plain fires=1
+  ok: correct sort counts once (total 4->5)
+  ok: celebration shows at 5 dots
+  ok: 5 dots filled at celebration
+  ok: sloppy start celebration tap-through: {'elKey': '#celebrateBtn'}
+  tap plain         leaf=False celebration tap-through: fires=1
+  ok: exactly once: celebration tap-through plain fires=1
+  ok: level advances 1->2
+  ok: dots reset on new level
+  ok: new level narrates its rule
+  ok: L2 is eyes rule: {'kind': 'eyes', 'posSide': 1, 'dim': 'eyes', 'value': 2, 'dims': None, 'values': None, 'key': 'eyes|1|2'}
+  ok: no stale hint pulse on new level
+== L2 eyes ==
+  ok: sloppy start L2 wrong bin (eyes, hold): {'elKey': '#binLeft'}
+  tap hold          leaf=False L2 wrong bin (eyes, hold): fires=1
+  ok: exactly once: L2 wrong bin (eyes, hold) hold fires=1
+  ok: wrong sort: monster stays
+  ok: wrong sort: no dot, no count
+  ok: wrong sort narrates retry: 'Try the other bin! Two eyes go in the bin with the two eyes picture.'
+  ok: wrong sort names the target bin picture: 'Try the other bin! Two eyes go in the bin with the two eyes picture.'
+  ok: wrong sort pulses the correct bin
+  ok: still L2 eyes after wrong tap
+  ok: play_correct not called during celebration
+  ok: sloppy start L2 correct bin (eyes, edge): {'elKey': '#binRight'}
+  tap edge          leaf=False L2 correct bin (eyes, edge): fires=1
+  ok: exactly once: L2 correct bin (eyes, edge) edge fires=1
+  ok: correct sort counts once (total 5->6)
+  ok: new monster differs after sort
+  ok: correct sort names eyes rule: 'Hooray! Super sorting! Two eyes go in the bin with the two eyes picture.'
+  ok: play_correct not called during celebration
+  ok: sloppy start correct bin L2: {'elKey': '#binLeft'}
+  tap plain         leaf=False correct bin L2: fires=1
+  ok: exactly once: correct bin L2 plain fires=1
+  ok: correct sort counts once (total 6->7)
+  ok: play_correct not called during celebration
+  ok: sloppy start correct bin L2: {'elKey': '#binLeft'}
+  tap plain         leaf=False correct bin L2: fires=1
+  ok: exactly once: correct bin L2 plain fires=1
+  ok: correct sort counts once (total 7->8)
+  ok: play_correct not called during celebration
+  ok: sloppy start correct bin L2: {'elKey': '#binRight'}
+  tap plain         leaf=False correct bin L2: fires=1
+  ok: exactly once: correct bin L2 plain fires=1
+  ok: correct sort counts once (total 8->9)
+  ok: play_correct not called during celebration
+  ok: sloppy start correct bin L2: {'elKey': '#binLeft'}
+  tap plain         leaf=False correct bin L2: fires=1
+  ok: exactly once: correct bin L2 plain fires=1
+  ok: correct sort counts once (total 9->10)
+  ok: celebration shows at 5 dots
+  ok: 5 dots filled at celebration
+  ok: sloppy start celebration tap-through: {'elKey': '#celebrateBtn'}
+  tap plain         leaf=False celebration tap-through: fires=1
+  ok: exactly once: celebration tap-through plain fires=1
+  ok: level advances 2->3
+  ok: dots reset on new level
+  ok: new level narrates its rule
+  ok: L3 is head rule: {'kind': 'head', 'posSide': 0, 'dim': 'head', 'value': 'round', 'dims': None, 'values': None, 'key': 'head|0|round'}
+== L3 head ==
+  ok: sloppy start L3 wrong bin (head): {'elKey': '#binRight'}
+  tap plain         leaf=False L3 wrong bin (head): fires=1
+  ok: exactly once: L3 wrong bin (head) plain fires=1
+  ok: wrong sort: monster stays
+  ok: wrong sort: no dot, no count
+  ok: wrong sort narrates retry: 'Try the other bin! Round heads go in the bin with the round head picture.'
+  ok: wrong sort names the target bin picture: 'Try the other bin! Round heads go in the bin with the round head picture.'
+  ok: wrong sort pulses the correct bin
+  ok: play_correct not called during celebration
+  ok: sloppy start L3 correct bin (head): {'elKey': '#binLeft'}
+  tap wander        leaf=False L3 correct bin (head): fires=1
+  ok: exactly once: L3 correct bin (head) wander fires=1
+  ok: correct sort counts once (total 10->11)
+  ok: correct sort names head rule: 'Well done! Round heads go in the bin with the round head picture.'
+  ok: play_correct not called during celebration
+  ok: sloppy start correct bin L3: {'elKey': '#binRight'}
+  tap plain         leaf=False correct bin L3: fires=1
+  ok: exactly once: correct bin L3 plain fires=1
+  ok: correct sort counts once (total 11->12)
+  ok: play_correct not called during celebration
+  ok: sloppy start correct bin L3: {'elKey': '#binLeft'}
+  tap plain         leaf=False correct bin L3: fires=1
+  ok: exactly once: correct bin L3 plain fires=1
+  ok: correct sort counts once (total 12->13)
+  ok: play_correct not called during celebration
+  ok: sloppy start correct bin L3: {'elKey': '#binRight'}
+  tap plain         leaf=False correct bin L3: fires=1
+  ok: exactly once: correct bin L3 plain fires=1
+  ok: correct sort counts once (total 13->14)
+  ok: play_correct not called during celebration
+  ok: sloppy start correct bin L3: {'elKey': '#binRight'}
+  tap plain         leaf=False correct bin L3: fires=1
+  ok: exactly once: correct bin L3 plain fires=1
+  ok: correct sort counts once (total 14->15)
+  ok: celebration shows at 5 dots
+  ok: 5 dots filled at celebration
+  ok: sloppy start celebration tap-through: {'elKey': '#celebrateBtn'}
+  tap plain         leaf=False celebration tap-through: fires=1
+  ok: exactly once: celebration tap-through plain fires=1
+  ok: level advances 3->4
+  ok: dots reset on new level
+  ok: new level narrates its rule
+  ok: L4 is AND rule: {'kind': 'and', 'posSide': 0, 'dim': None, 'value': None, 'dims': ['colour', 'eyes'], 'values': {'colour': 'red', 'eyes': 2}, 'key': 'and|0|colour=red|eyes=2'}
+  ok: AND rule has two distinct traits
+== L4 AND ==
+  ok: sloppy start L4 wrong bin (AND): {'elKey': '#binLeft'}
+  tap wander        leaf=False L4 wrong bin (AND): fires=1
+  ok: exactly once: L4 wrong bin (AND) wander fires=1
+  ok: wrong sort: monster stays
+  ok: wrong sort: no dot, no count
+  ok: wrong sort narrates retry: 'Try the other bin! All the others go in the bin with the X.'
+  ok: wrong sort names the target bin picture: 'Try the other bin! All the others go in the bin with the X.'
+  ok: wrong sort pulses the correct bin
+  ok: play_correct not called during celebration
+  ok: sloppy start L4 correct bin (AND): {'elKey': '#binRight'}
+  tap plain         leaf=False L4 correct bin (AND): fires=1
+  ok: exactly once: L4 correct bin (AND) plain fires=1
+  ok: correct sort counts once (total 15->16)
+  ok: correct AND sort names plus/X bin: 'Yay! That is right! All the others go in the bin with the X.'
+== Grown-ups ==
+  ok: sloppy start grown-ups open: {'elKey': '#parentsBtn'}
+  tap hold          leaf=False grown-ups open: fires=1
+  ok: exactly once: grown-ups open hold fires=1
+  ok: parents panel opens
+  ok: sloppy start talk toggle off: {'elKey': '#talkBtn'}
+  tap wander        leaf=False talk toggle off: fires=1
+  ok: exactly once: talk toggle off wander fires=1
+  ok: talk toggled off
+  ok: sloppy start talk toggle on: {'elKey': '#talkBtn'}
+  tap corner        leaf=False talk toggle on: fires=1
+  ok: exactly once: talk toggle on corner fires=1
+  ok: talk toggled on
+  ok: sloppy start sound toggle off: {'elKey': '#soundBtn'}
+  tap plain         leaf=False sound toggle off: fires=1
+  ok: exactly once: sound toggle off plain fires=1
+  ok: sloppy start sound toggle on: {'elKey': '#soundBtn'}
+  tap edge          leaf=False sound toggle on: fires=1
+  ok: exactly once: sound toggle on edge fires=1
+  ok: sound toggled back on
+  ok: sloppy start grown-ups close: {'elKey': '#closeParentsBtn'}
+  tap plain         leaf=False grown-ups close: fires=1
+  ok: exactly once: grown-ups close plain fires=1
+  ok: parents panel closes
+  ok: sloppy start home button: {'elKey': '#homeBtn'}
+  tap wanderhold    leaf=False home button: fires=1
+  ok: exactly once: home button wanderhold fires=1
+  ok: home return
+== Viewport fits ==
+  ok: sloppy start play at 1024x768: {'elKey': '#playBtn'}
+  tap plain         leaf=False play at 1024x768: fires=1
+  ok: exactly once: play at 1024x768 plain fires=1
+  1024x768: home bad=0 game bad=0 appH=624 inner=[1024, 768]
+  ok: fit 1024x768 home: []
+  ok: fit 1024x768 game: []
+  ok: sloppy start play at 1024x600: {'elKey': '#playBtn'}
+  tap plain         leaf=False play at 1024x600: fires=1
+  ok: exactly once: play at 1024x600 plain fires=1
+  1024x600: home bad=0 game bad=0 appH=456 inner=[1024, 600]
+  ok: fit 1024x600 home: []
+  ok: fit 1024x600 game: []
+  ok: sloppy start play at 960x540: {'elKey': '#playBtn'}
+  tap plain         leaf=False play at 960x540: fires=1
+  ok: exactly once: play at 960x540 plain fires=1
+  960x540: home bad=0 game bad=0 appH=396 inner=[960, 540]
+  ok: fit 960x540 home: []
+  ok: fit 960x540 game: []
+  ok: sloppy start play at 800x480: {'elKey': '#playBtn'}
+  tap plain         leaf=False play at 800x480: fires=1
+  ok: exactly once: play at 800x480 plain fires=1
+  800x480: home bad=0 game bad=0 appH=336 inner=[800, 480]
+  ok: fit 800x480 home: []
+  ok: fit 800x480 game: []
+== Randomization ==
+  monsters seen: ['blue|2|square', 'red|1|round', 'red|1|square', 'blue|2|square', 'red|2|round', 'blue|2|square', 'blue|1|square', 'red|1|round', 'red|2|round', 'blue|1|square', 'red|2|round', 'blue|1|square', 'red|2|round', 'blue|1|square', 'red|2|square', 'blue|1|square', 'blue|2|round']
+  rules seen: ['colour|1|blue', 'eyes|1|2', 'head|0|round', 'and|0|colour=red|eyes=2']
+  correct sides: [1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 0, 1, 1, 1, 1]
+  cosmetics seen: ['ball|oval|2|grin|down', 'ball|oval|2|open|down', 'ball|toes|0|smile|down', 'ball|toes|2|open|down', 'ball|toes|3|grin|down', 'curl|oval|1|smile|up', 'curl|oval|3|smile|down', 'curl|toes|1|smile|up', 'curl|toes|2|open|up', 'none|oval|0|grin|up', 'none|toes|0|open|down', 'none|toes|1|open|up', 'none|toes|2|open|down', 'none|toes|3|smile|down', 'none|toes|3|smile|up']
+  ok: every level dealt a different rule
+  ok: consecutive rules differ
+  ok: consecutive monsters differ
+  ok: many monsters dealt across levels (17)
+  ok: all trait values appeared: colour={'red', 'blue'} eyes={'2', '1'} head={'square', 'round'}
+  ok: both bins used as correct side: {0, 1}
+  ok: cosmetic variation present
+== Silent fallback (no speechSynthesis, no AudioContext) ==
+  speechSynthesis in window: False typeof speechSynthesis: undefined
+  AudioContext typeof: undefined
+  ok: plays without AudioContext or speech
+  ok: silent fallback fit clean: []
+  ok: silent fallback wrong tap keeps monster
+  ok: silent fallback correct tap still sorts
+  silent fallback errors: (none)
+  ok: zero errors without speech/audio (got [])
+== Console/page errors ==
+(none)
+  ok: zero console/page errors (got [])
+== Tap matrix summary ==
+total synthetic taps: 37; by variant: {'wander': 6, 'corner': 2, 'plain': 24, 'hold': 2, 'edge': 2, 'wanderhold': 1}; SVG-leaf taps: 2
+all taps fired exactly once: True
+FAILURES: []
+SHOTS: {"home": "01-home-1024x768.png", "l1": "02-level1-colour-1024x768.png", "l1wrong": "03-level1-wrong-1024x768.png", "celebrate": "04-celebration-1024x768.png", "l2": "05-level2-eyes-1024x768.png", "l3": "06-level3-head-1024x768.png", "l4": "07-level4-and-1024x768.png", "home2": "08-home-again-1024x768.png", "small": "09-small-800x480.png"}
+FINAL STATE: {"screen": "game", "level": 1, "dots": 0, "totalCorrect": 0, "busy": false, "celebrating": false, "correctSide": 0, "monster": {"colour": "blue", "eyes": 1, "head": "round", "antennae": "none", "feet": "oval", "spots": 0, "mouth": "open", "arms": "down", "belly": true}, "rule": {"kind": "colour", "posSide": 1, "dim": "colour", "value": "red", "dims": null, "values": null, "key": "colour|1|red"}, "lastSpeech": "Put red monsters in the bin with the red picture! Blue monsters go in the other bin. Tap a bin!", "promptSpeech": "Put red monsters in the bin with the red picture! Blue monsters go in the other bin. Tap a bin!", "gestured": true, "audioCreated": true, "hintLeft": false, "hintRight": false, "hintPulse": 0, "promptText": "Tap a bin! \ud83d\udc46\ud83d\uddd1\ufe0f", "celebrateHidden": true, "dotsDone": 0, "binLeftLabel": "Left bin. Blue ones go here.", "binRightLabel": "Right bin. Red ones go here."}
