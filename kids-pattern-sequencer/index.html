@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>Pattern Play — Hear It, Tap What Comes Next</title>
+    <link rel="stylesheet" href="style.css" />
+    <script>if (!("gap" in document.documentElement.style)) { document.documentElement.classList.add("legacy-gap"); }</script>
+  </head>
+  <body>
+    <div id="app" class="home-mode">
+      <header id="topbar">
+        <button id="homeBtn" class="icon-btn" type="button" aria-label="Home">🏠</button>
+        <button id="titleBtn" class="title-btn" type="button" aria-label="Tap to hear about Pattern Play">
+          <span id="titleIcon" aria-hidden="true">🎵</span><span id="titleText">Pattern Play!</span><span class="title-speaker" aria-hidden="true">🔊</span>
+        </button>
+        <button id="replayBtn" class="replay-btn" type="button" aria-label="Hear the pattern again">
+          <span class="replay-ico" aria-hidden="true">🔊</span><span class="replay-lab">Hear it again</span>
+        </button>
+        <button id="muteBtn" class="icon-btn" type="button" aria-label="Sound on or off" aria-pressed="false">🔊</button>
+        <button id="parentsBtn" class="icon-btn parents-icon" type="button" aria-label="Grown-ups controls">👪</button>
+      </header>
+
+      <!-- ======= HOME ======= -->
+      <section id="screen-home" class="screen active" aria-label="Start Pattern Play">
+        <button id="homePrompt" class="prompt-btn" type="button" aria-label="Tap to hear how to play">
+          <span class="prompt-pics" aria-hidden="true">👂 👆 🎵</span>
+          <span class="prompt-text" id="homePromptText">Listen, then tap what comes next!</span>
+          <span class="prompt-speaker" aria-hidden="true">🔊</span>
+        </button>
+        <div class="home-stage">
+          <div class="home-art" aria-hidden="true">
+            <svg viewBox="0 0 440 150" focusable="false">
+              <g transform="translate(8,10)">
+                <circle cx="60" cy="62" r="54" fill="#2563eb"/>
+                <circle cx="60" cy="62" r="21" fill="#fff"/>
+              </g>
+              <g transform="translate(118,10)">
+                <circle cx="60" cy="62" r="54" fill="#d97706"/>
+                <g transform="translate(25,29) scale(0.7)"><path d="M50 7 L60.6 36.4 L91.9 37.4 L67.1 56.6 L75.9 86.6 L50 69 L24.1 86.6 L32.9 56.6 L8.1 37.4 L39.4 36.4 Z" fill="#fff"/></g>
+              </g>
+              <g transform="translate(228,10)">
+                <circle cx="60" cy="62" r="54" fill="#2563eb"/>
+                <circle cx="60" cy="62" r="21" fill="#fff"/>
+              </g>
+              <g transform="translate(338,10)">
+                <circle cx="60" cy="62" r="50" fill="#ffffff" stroke="#1e293b" stroke-width="6" stroke-dasharray="11 9"/>
+                <text x="60" y="86" font-size="68" font-weight="900" text-anchor="middle" fill="#1e293b">?</text>
+              </g>
+            </svg>
+          </div>
+          <button id="playBtn" class="play-btn" type="button" aria-label="Play Pattern Play">
+            <span class="play-ico" aria-hidden="true">▶️</span><span class="play-lab">Play!</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ======= GAME ======= -->
+      <section id="screen-game" class="screen" aria-label="Pattern game">
+        <button id="promptBtn" class="prompt-btn" type="button" aria-label="Tap to hear the clue again">
+          <span class="prompt-pics" id="promptPics" aria-hidden="true">👂</span>
+          <span class="prompt-text" id="promptText">What comes next?</span>
+          <span class="prompt-speaker" aria-hidden="true">🔊</span>
+        </button>
+        <div id="patternWrap" class="pattern-wrap">
+          <div id="patternRow" class="pattern-row" data-count="4"></div>
+          <div id="confettiLayer" aria-hidden="true"></div>
+        </div>
+        <div id="trayWrap" class="tray-wrap">
+          <div id="trayLabel" class="tray-label" data-narrate="1" role="button" tabindex="0">
+            <span aria-hidden="true">👇</span>&nbsp;Tap the one that comes next!&nbsp;<span aria-hidden="true">👇</span>
+          </div>
+          <div id="choiceRow" class="choice-row"></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ======= Grown-ups panel ======= -->
+    <div id="parentsPanel" class="parents-panel" hidden>
+      <div class="parents-inner">
+        <div class="parents-title" id="parentsTitle" data-narrate="1" role="button" tabindex="0">👪 Grown-ups</div>
+        <button id="talkBtn" class="parent-row-btn" type="button" aria-pressed="true"><span class="parent-ico" aria-hidden="true">🗣️</span><span>Talking</span></button>
+        <button id="soundBtn" class="parent-row-btn" type="button" aria-pressed="true"><span class="parent-ico" aria-hidden="true">🔊</span><span>Sounds</span></button>
+        <button id="closeParentsBtn" class="parent-row-btn" type="button"><span class="parent-ico" aria-hidden="true">✅</span><span>Close</span></button>
+        <p class="parent-caption" id="parentsCaption" data-narrate="1" role="button" tabindex="0">Each shape has its own colour, shape and gentle note. Talking and sounds can be turned off — the game still plays by pictures and taps. Patterns are freshly generated every round.</p>
+      </div>
+    </div>
+
+    <script src="procgen.js"></script>
+    <script src="script.js"></script>
+  </body>
+</html>
