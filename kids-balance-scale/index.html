@@ -751,7 +751,10 @@
           state.rightWeight = computeRightWeight();
           var diff = state.leftWeight - state.rightWeight;
           var app = $("app");
-          var appH = (app && app.offsetHeight) || window.innerHeight || 768;
+          var appH = (app && app.offsetHeight) || 0;
+          var winH = window.innerHeight || 0;
+          if (winH > appH) appH = winH;
+          if (appH < 320) appH = 768;
           var maxAngle = appH <= 560 ? 7 : 9;
           var angle = diff * -2;
           if (angle > maxAngle) angle = maxAngle;
@@ -1013,6 +1016,9 @@
           if ("speechSynthesis" in window && window.speechSynthesis.getVoices) window.speechSynthesis.getVoices();
         } catch (e) {}
         newPuzzle(false);
+        window.addEventListener("resize", function () { updateTilt(); }, false);
+        window.addEventListener("orientationchange", function () { window.setTimeout(updateTilt, 80); }, false);
+        window.setTimeout(updateTilt, 60);
       })();
     </script>
 
@@ -1111,11 +1117,17 @@
           if (endEl !== start.el) return;
           if (e.preventDefault) e.preventDefault();
           fireTap(start.el);
-        }, false);
+        }, touchOpts);
+        var touchOpts = false;
+        try {
+          var _o = Object.defineProperty({}, "passive", { get: function () { touchOpts = { passive: false }; return false; } });
+          window.addEventListener("_bs", null, _o);
+          window.removeEventListener("_bs", null, _o);
+        } catch (e0) { touchOpts = false; }
         document.addEventListener("touchmove", function (e) {
           if (e.preventDefault) e.preventDefault();
-        }, false);
-        document.addEventListener("gesturestart", function (e) { if (e.preventDefault) e.preventDefault(); });
+        }, touchOpts);
+        document.addEventListener("gesturestart", function (e) { if (e.preventDefault) e.preventDefault(); }, touchOpts);
 
         /* Visible height: reserve ~144px for iPad Safari toolbars (excluded
            in standalone mode) so the bottom shelf is never under the bars. */

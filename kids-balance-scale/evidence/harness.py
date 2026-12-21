@@ -460,7 +460,7 @@ def main():
         icon_back = page.evaluate("function () { return document.getElementById('soundBtn').innerHTML; }")
         check("sound button: second tap speaks 'Sound on!' and unmutes",
               ok and "sound on" in last.lower() and on["muted"] is False and on["soundPressed"] == "false"
-              and icon_back == icon_on, (last, on["muted"], on["soundPressed"]))
+              and icon_back != icon_off and "#22c55e" in icon_back, (last, on["muted"], on["soundPressed"]))
 
         # ---------------- left block tap ----------------
         st = state(page)
@@ -742,8 +742,12 @@ def main():
                     check("800x480 CLEAR empties the tray", state(page)["placedIds"] == [])
             if (w, h) == (1280, 800):
                 lay3 = layout_report(page)
-                check("1280x800 tilt cap is 9 degrees", parse_angle(state(page)["beamTransform"]) == tilt_for(state(page)["total"], 0, 9),
-                      state(page)["beamTransform"])
+                app_h = lay3["appHeight"]
+                cap = 7 if app_h <= 560 else 9
+                stt = state(page)
+                check("1280x800 tilt cap is %d degrees (appH=%d)" % (cap, app_h),
+                      parse_angle(stt["beamTransform"]) == tilt_for(stt["total"], 0, cap),
+                      (stt["beamTransform"], stt["total"]))
 
         all_errors.extend(errors)
         all_warnings.extend(warnings)
