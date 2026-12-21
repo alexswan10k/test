@@ -38,7 +38,9 @@ A collection of interactive web-based experiments, games, and tools built with H
 - **Mermaid Studio**: A visual multi-mode Mermaid editor (React via CDN) — draggable canvases for flowcharts, class/ER/state diagrams plus sequence lanes, gantt bars and pie slices, all two-way synced with the source
 - **Modular Synth**: A modular synthesizer
 - **Multi Note Todo**: A multi-note todo list
+- **Chromatic Gravity Painter**: Full-screen canvas demo where an invisible gravity well steers colorful orbiting particle trails
 - **Particle Fireworks**: A particle fireworks simulation
+- **Kinetic Aurora Canvas**: Full-screen animated aurora ribbons with pointer steering, click/tap color bursts, and reduced-motion support
 - **Personal Expense Survival Calculator**: Calculate how long your savings will last with inflation and investment risk
 - **Physics Sandbox**: Interactive physics simulation
 - **Planet Generator**: Procedural planet generation tool
@@ -49,6 +51,7 @@ A collection of interactive web-based experiments, games, and tools built with H
 - **Space Game**: A space-themed game
 - **Space Game Site**: Website for the space game
 - **Sprite Sheet Generator**: Tool for generating sprite sheets
+- **Super Mario World Clone**: SNES-style fan platformer with enemies, power-ups, pipes and a flagpole finish — procedural pixel art and chiptune audio, no dependencies
 - **Time Tracker**: A time tracking application
 - **Virtual Aquarium**: A virtual aquarium simulation
 - **Vector Visualization**: Interactive 2D and 3D vector operations with dot and cross products

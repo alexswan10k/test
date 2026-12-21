@@ -1,0 +1,1068 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>Sorting Machine — Tap a Bin!</title>
+    <style>
+/* Sorting Machine — tablet-first. Flex only (no modern layout extras) so
+   Safari 10 layouts match modern ones. Every target is at least 60px. */
+*, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+  touch-action: manipulation;
+  user-select: none; -webkit-user-select: none;
+  -webkit-text-size-adjust: 100%;
+  font-family: ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", "Trebuchet MS", system-ui, -apple-system, sans-serif;
+  color: #1e293b; background: #aee3ff;
+}
+button { font: inherit; color: inherit; border: none; background: none; padding: 0; cursor: pointer; touch-action: manipulation; }
+button:focus { outline: 4px solid #0f172a; outline-offset: 2px; }
+button * { pointer-events: none; }
+[hidden] { display: none !important; }
+svg { display: block; }
+
+#app {
+  position: relative; width: 100%; height: 100vh;
+  overflow: hidden; display: flex; flex-direction: column;
+  padding: 8px 10px 10px;
+  background-color: #bfe6ff;
+  background: linear-gradient(180deg, #aee3ff 0%, #e8f9ff 55%, #dcf7e8 100%);
+}
+
+/* ---------- top bar ---------- */
+#topbar { flex: 0 0 auto; display: flex; align-items: center; padding: 2px 0 6px; }
+#topbar > * + * { margin-left: 8px; }
+.icon-btn {
+  min-width: 72px; width: 72px; height: 72px; min-height: 72px; flex: 0 0 auto;
+  border-radius: 50%; background: #ffb703; border: 4px solid #fff;
+  font-size: 32px; line-height: 1; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 0 rgba(30,41,59,.25);
+}
+.icon-btn:active { -webkit-transform: translateY(3px); transform: translateY(3px); box-shadow: 0 1px 0 rgba(30,41,59,.25); }
+#homeBtn { background: #ff8fab; }
+#muteBtn { background: #ffd166; }
+#muteBtn[aria-pressed="true"] { background: #cbd5e1; }
+.parents-icon { background: #c8f7dc; font-size: 26px; }
+#titleBtn {
+  flex: 1 1 auto; min-width: 0; min-height: 72px;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(255,255,255,.92); border: 3px solid #7dd3fc; border-radius: 999px;
+  font-size: 24px; font-weight: 900; white-space: nowrap; overflow: hidden; padding: 0 10px;
+}
+#titleBtn:active { -webkit-transform: translateY(2px); transform: translateY(2px); }
+#titleIcon { margin-right: 8px; }
+#titleText { overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- screens ---------- */
+.screen { display: none; flex: 1 1 auto; min-height: 0; flex-direction: column; position: relative; }
+.screen.active { display: flex; }
+.screen > * + * { margin-top: 8px; }
+
+/* prompt: a real button so any tap re-narrates (repo pattern) */
+.prompt-btn {
+  flex: 0 0 auto; min-height: 76px; width: 100%;
+  display: flex; align-items: center; text-align: left;
+  background: rgba(255,255,255,.97); border: 4px solid #38bdf8; border-radius: 22px;
+  padding: 8px 14px; box-shadow: 0 4px 10px rgba(15,23,42,.12);
+}
+.prompt-btn:active { -webkit-transform: translateY(2px); transform: translateY(2px); }
+.prompt-pics { width: 92px; height: 64px; margin-right: 10px; flex: 0 0 auto; display: flex; align-items: center; justify-content: center; font-size: 38px; line-height: 1; }
+.prompt-pics svg { width: 100%; height: 100%; }
+.prompt-text { flex: 1 1 auto; min-width: 0; font-size: 26px; font-weight: 900; line-height: 1.15; }
+.prompt-speaker { font-size: 26px; margin-left: 8px; flex: 0 0 auto; }
+
+/* ---------- home ---------- */
+.home-stage {
+  flex: 1 1 auto; min-height: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+#homeMonsterBtn {
+  width: 270px; max-width: 62%; padding: 10px;
+  background: rgba(255,255,255,.9); border: 4px solid #7dd3fc; border-radius: 28px;
+  box-shadow: 0 6px 14px rgba(15,23,42,.14);
+}
+#homeMonsterBtn:active { -webkit-transform: translateY(3px); transform: translateY(3px); }
+#homeMonsterArt svg { width: 100%; height: auto; }
+.home-monster-hint { font-size: 26px; line-height: 1; margin-top: 2px; }
+#playBtn {
+  flex: 0 0 auto; min-height: 96px; width: 100%;
+  border-radius: 26px; background: #22c55e; color: #fff; border: 5px solid #15803d;
+  box-shadow: 0 5px 0 rgba(21,101,52,.45);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px 12px;
+}
+#playBtn:active { -webkit-transform: translateY(3px); transform: translateY(3px); }
+.play-big { font-size: 38px; font-weight: 900; line-height: 1.1; }
+.play-sub { font-size: 28px; line-height: 1.1; margin-top: 2px; }
+
+/* ---------- progress dots ---------- */
+#dotsRow {
+  flex: 0 0 auto; min-height: 36px;
+  display: flex; align-items: center; justify-content: center;
+}
+#dotsRow > * + * { margin-left: 10px; }
+.dot {
+  display: block; width: 30px; height: 30px; border-radius: 50%;
+  border: 4px solid #94a3b8; background: #ffffff;
+}
+.dot.done { background: #22c55e; border-color: #15803d; }
+
+/* ---------- game stage: bin, monster, bin ---------- */
+.stage {
+  flex: 1 1 auto; min-height: 0;
+  display: flex; align-items: stretch;
+}
+.stage > * + * { margin-left: 12px; }
+.bin-btn {
+  flex: 1 1 0; min-width: 0; min-height: 150px;
+  border-radius: 28px; background: #ffffff; border: 5px solid #33415c;
+  box-shadow: 0 6px 0 rgba(30,41,59,.22);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 10px 8px;
+}
+.bin-btn:active { -webkit-transform: translateY(3px); transform: translateY(3px); }
+.bin-icon { width: 100%; max-width: 310px; }
+.bin-icon svg { width: 100%; height: auto; }
+.bin-hint { font-size: 30px; line-height: 1; margin-top: 2px; }
+
+.monster-wrap {
+  flex: 0 0 272px;
+  display: flex; align-items: center; justify-content: center;
+}
+#monsterBtn {
+  width: 100%; padding: 12px 12px 6px;
+  background: rgba(255,255,255,.92); border: 4px solid #7dd3fc; border-radius: 28px;
+  box-shadow: 0 6px 14px rgba(15,23,42,.14);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+#monsterBtn:active { -webkit-transform: translateY(3px); transform: translateY(3px); }
+#monsterArt { width: 100%; }
+#monsterArt svg { width: 100%; height: auto; }
+.monster-hint { font-size: 26px; line-height: 1; margin-top: 2px; }
+
+/* monster animation states (busy flag in JS gates taps meanwhile) */
+#monsterBtn.sorted-left { -webkit-animation: sortleft .65s ease-in forwards; animation: sortleft .65s ease-in forwards; }
+#monsterBtn.sorted-right { -webkit-animation: sortright .65s ease-in forwards; animation: sortright .65s ease-in forwards; }
+#monsterBtn.wobble, #homeMonsterBtn.wobble { -webkit-animation: wobbleback .5s ease-in-out; animation: wobbleback .5s ease-in-out; }
+#monsterBtn.pop-in { -webkit-animation: popin .35s ease-out; animation: popin .35s ease-out; }
+@-webkit-keyframes sortleft {
+  0% { -webkit-transform: translate(0,0) rotate(0deg) scale(1); opacity: 1; }
+  100% { -webkit-transform: translate(-150px,90px) rotate(-10deg) scale(.5); opacity: 0; }
+}
+@keyframes sortleft {
+  0% { transform: translate(0,0) rotate(0deg) scale(1); opacity: 1; }
+  100% { transform: translate(-150px,90px) rotate(-10deg) scale(.5); opacity: 0; }
+}
+@-webkit-keyframes sortright {
+  0% { -webkit-transform: translate(0,0) rotate(0deg) scale(1); opacity: 1; }
+  100% { -webkit-transform: translate(150px,90px) rotate(10deg) scale(.5); opacity: 0; }
+}
+@keyframes sortright {
+  0% { transform: translate(0,0) rotate(0deg) scale(1); opacity: 1; }
+  100% { transform: translate(150px,90px) rotate(10deg) scale(.5); opacity: 0; }
+}
+@-webkit-keyframes wobbleback {
+  0%,100% { -webkit-transform: rotate(0deg); }
+  20% { -webkit-transform: rotate(-5deg) scale(1.04); }
+  45% { -webkit-transform: rotate(5deg); }
+  70% { -webkit-transform: rotate(-3deg); }
+}
+@keyframes wobbleback {
+  0%,100% { transform: rotate(0deg); }
+  20% { transform: rotate(-5deg) scale(1.04); }
+  45% { transform: rotate(5deg); }
+  70% { transform: rotate(-3deg); }
+}
+@-webkit-keyframes popin {
+  0% { -webkit-transform: scale(.6); opacity: .3; }
+  100% { -webkit-transform: scale(1); opacity: 1; }
+}
+@keyframes popin {
+  0% { transform: scale(.6); opacity: .3; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.hint-pulse { outline: 6px solid #f59e0b; outline-offset: 3px; }
+@-webkit-keyframes hintpulse { 0%,100% { outline-color: #f59e0b; } 50% { outline-color: #b45309; } }
+@keyframes hintpulse { 0%,100% { outline-color: #f59e0b; } 50% { outline-color: #b45309; } }
+.hint-pulse { -webkit-animation: hintpulse .7s ease-in-out infinite; animation: hintpulse .7s ease-in-out infinite; }
+
+/* ---------- celebration ---------- */
+#celebrateBtn {
+  position: absolute; left: 4px; right: 4px; top: 4px; bottom: 4px; z-index: 30;
+  background: rgba(255,255,255,.97); border: 6px solid #ffb703; border-radius: 28px;
+  box-shadow: 0 10px 30px rgba(15,23,42,.3);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px;
+}
+.celebrate-stars { font-size: 64px; line-height: 1.2; }
+.celebrate-text { font-size: 38px; font-weight: 900; line-height: 1.15; margin-top: 4px; }
+.celebrate-arrow { font-size: 64px; line-height: 1.2; margin-top: 4px; }
+
+/* ---------- grown-ups panel ---------- */
+.parents-panel {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 40;
+  background: rgba(255,255,255,.98); border-top: 6px solid #ffb703; border-radius: 26px 26px 0 0;
+  box-shadow: 0 -10px 30px rgba(15,23,42,.3); padding: 14px 14px 16px;
+}
+.parents-inner { display: flex; flex-wrap: wrap; align-items: stretch; }
+.parents-inner > * { margin: 5px; }
+.parents-title { flex: 1 1 100%; font-size: 24px; font-weight: 900; margin: 0 5px 6px; }
+.parent-row-btn {
+  flex: 1 1 150px; min-height: 84px; min-width: 96px; border-radius: 20px;
+  background: #fff7e0; border: 4px solid #ffd166; color: #334155;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-size: 20px; font-weight: 900; padding: 6px;
+}
+.parent-row-btn[aria-pressed="false"] { background: #e9ecef; border-color: #adb5bd; }
+.parent-ico { font-size: 32px; line-height: 1.15; }
+.parent-caption { flex: 1 1 100%; margin: 4px 5px 0; font-size: 17px; color: #64748b; font-weight: 700; }
+
+/* ---------- short visible heights (JS adds vp-short / vp-veryshort) ---------- */
+html.vp-short .icon-btn { width: 66px; height: 66px; min-width: 64px; min-height: 64px; font-size: 28px; }
+html.vp-short #titleBtn { min-height: 64px; font-size: 21px; }
+html.vp-short .prompt-btn { min-height: 68px; padding: 6px 12px; }
+html.vp-short .prompt-text { font-size: 23px; }
+html.vp-short .prompt-pics { width: 80px; height: 54px; font-size: 32px; }
+html.vp-short .monster-wrap { flex-basis: 228px; }
+html.vp-short #homeMonsterBtn { width: 176px; }
+html.vp-short #playBtn { min-height: 84px; }
+html.vp-short .bin-btn { min-height: 128px; padding: 8px 6px; }
+html.vp-short #dotsRow { min-height: 32px; }
+html.vp-short .dot { width: 26px; height: 26px; }
+
+html.vp-veryshort .screen > * + * { margin-top: 5px; }
+html.vp-veryshort .icon-btn { width: 62px; height: 62px; min-width: 62px; min-height: 62px; font-size: 24px; }
+html.vp-veryshort #titleBtn { min-height: 62px; font-size: 19px; }
+html.vp-veryshort .prompt-btn { min-height: 62px; }
+html.vp-veryshort .prompt-text { font-size: 20px; }
+html.vp-veryshort .prompt-pics { width: 66px; height: 44px; font-size: 27px; }
+html.vp-veryshort .monster-wrap { flex-basis: 170px; }
+html.vp-veryshort #monsterBtn { padding: 8px 8px 4px; }
+html.vp-veryshort #monsterArt { width: 116px; }
+html.vp-veryshort .monster-hint { display: none; }
+html.vp-veryshort #homeMonsterBtn { width: 92px; padding: 4px; }
+html.vp-veryshort .home-monster-hint { display: none; }
+html.vp-veryshort .bin-icon { max-width: 160px; }
+html.vp-veryshort #playBtn { min-height: 72px; }
+html.vp-veryshort .play-big { font-size: 30px; }
+html.vp-veryshort .play-sub { font-size: 22px; }
+html.vp-veryshort .bin-btn { min-height: 104px; }
+html.vp-veryshort .bin-hint { font-size: 22px; }
+html.vp-veryshort #dotsRow { min-height: 28px; }
+html.vp-veryshort .dot { width: 22px; height: 22px; border-width: 3px; }
+html.vp-veryshort .celebrate-stars, html.vp-veryshort .celebrate-arrow { font-size: 44px; }
+html.vp-veryshort .celebrate-text { font-size: 28px; }
+
+/* small portrait phones */
+@media (orientation: portrait) and (max-width: 640px) {
+  .icon-btn { width: 64px; height: 64px; min-width: 62px; min-height: 62px; font-size: 26px; }
+  #titleBtn { font-size: 18px; min-height: 62px; }
+  #titleText { display: none; }
+  .prompt-text { font-size: 21px; }
+  .prompt-pics { font-size: 30px; }
+  .monster-wrap { flex-basis: 168px; }
+  .stage > * + * { margin-left: 8px; }
+  #homeMonsterBtn { max-width: 78%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { -webkit-animation: none !important; animation: none !important; -webkit-transition: none !important; transition: none !important; }
+  .sorted-left, .sorted-right { opacity: 0; }
+}
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <header id="topbar">
+        <button id="homeBtn" class="icon-btn" type="button" aria-label="Home">🏠</button>
+        <button id="titleBtn" type="button" aria-label="Sorting Machine. Tap to hear the rule again."><span id="titleIcon" aria-hidden="true">🤖</span><span id="titleText">Sorting Machine!</span></button>
+        <button id="speakBtn" class="icon-btn" type="button" aria-label="Hear it again">🗣️</button>
+        <button id="muteBtn" class="icon-btn" type="button" aria-label="Sound on or off" aria-pressed="false">🔊</button>
+        <button id="parentsBtn" class="icon-btn parents-icon" type="button" aria-label="Grown-ups controls">👪</button>
+      </header>
+
+      <!-- ======= HOME ======= -->
+      <section id="screen-home" class="screen active" aria-label="Start sorting">
+        <button id="homePrompt" class="prompt-btn" type="button" aria-label="Tap to hear the clue again">
+          <span class="prompt-pics" id="homePics" aria-hidden="true">🤖 👆 🗑️</span>
+          <span class="prompt-text" id="homePromptText">Tap Play! Tap a bin!</span>
+          <span class="prompt-speaker" aria-hidden="true">🔊</span>
+        </button>
+        <div class="home-stage">
+          <button id="homeMonsterBtn" type="button" aria-label="Monster. Tap to hear about me.">
+            <span id="homeMonsterArt" aria-hidden="true"></span>
+            <span class="home-monster-hint" aria-hidden="true">🔊</span>
+          </button>
+        </div>
+        <button id="playBtn" type="button" aria-label="Play. Start sorting monsters.">
+          <span class="play-big" aria-hidden="true">▶️ PLAY!</span>
+          <span class="play-sub" aria-hidden="true">🤖 👆 🗑️ ⭐</span>
+        </button>
+      </section>
+
+      <!-- ======= GAME ======= -->
+      <section id="screen-game" class="screen" aria-label="Sorting game">
+        <button id="promptBtn" class="prompt-btn" type="button" aria-label="Tap to hear the clue again">
+          <span class="prompt-pics" id="promptPics" aria-hidden="true"></span>
+          <span class="prompt-text" id="promptText">Tap a bin!</span>
+          <span class="prompt-speaker" aria-hidden="true">🔊</span>
+        </button>
+        <div id="dotsRow" aria-hidden="true">
+          <span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span>
+        </div>
+        <div class="stage">
+          <button class="bin-btn" id="binLeft" type="button" aria-label="Left bin"></button>
+          <div class="monster-wrap">
+            <button id="monsterBtn" type="button" aria-label="Monster. Tap to hear about me.">
+              <span id="monsterArt" aria-hidden="true"></span>
+              <span class="monster-hint" aria-hidden="true">🔊</span>
+            </button>
+          </div>
+          <button class="bin-btn" id="binRight" type="button" aria-label="Right bin"></button>
+        </div>
+        <button id="celebrateBtn" type="button" aria-label="Great sorting! Tap for a new game." hidden>
+          <span class="celebrate-stars" aria-hidden="true">⭐ 🎉 ⭐</span>
+          <span class="celebrate-text" aria-hidden="true">Great sorting!</span>
+          <span class="celebrate-arrow" aria-hidden="true">➡️</span>
+        </button>
+      </section>
+    </div>
+
+    <!-- ======= Grown-ups panel ======= -->
+    <div id="parentsPanel" class="parents-panel" hidden>
+      <div class="parents-inner">
+        <div class="parents-title">👪 Grown-ups</div>
+        <button id="talkBtn" class="parent-row-btn" type="button" aria-pressed="true"><span class="parent-ico" aria-hidden="true">🗣️</span><span>Talking</span></button>
+        <button id="soundBtn" class="parent-row-btn" type="button" aria-pressed="true"><span class="parent-ico" aria-hidden="true">🔊</span><span>Sounds</span></button>
+        <button id="closeParentsBtn" class="parent-row-btn" type="button"><span class="parent-ico" aria-hidden="true">✅</span><span>Close</span></button>
+        <p class="parent-caption">Talking can be turned off — the game still plays by pictures. Sounds are soft chimes after the first tap.</p>
+      </div>
+    </div>
+
+    <script>
+"use strict";
+/* Sorting Machine — ES5 only (iOS 10 / Safari 10.1 target), single file.
+   Sound: WebAudio created only after the first tap. Speech: guarded
+   speechSynthesis; the game is fully playable silently by picture.
+   Tap pattern follows the repo sort station: tap a bin directly. */
+
+function $(id) { return document.getElementById(id); }
+var prefersReduced = false;
+try { prefersReduced = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) { prefersReduced = false; }
+
+function rand2() { return Math.random() < 0.5 ? 0 : 1; }
+function randInt(lo, hi) { return lo + Math.floor(Math.random() * (hi - lo + 1)); }
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+var COLOURS = {
+  red: { fill: "#ef476f", dark: "#c9184a", word: "red", cap: "Red" },
+  blue: { fill: "#118ab2", dark: "#0b6e8f", word: "blue", cap: "Blue" }
+};
+var AND_PAIRS = [["colour", "eyes"], ["colour", "head"], ["eyes", "head"]];
+var PRAISE = ["Yes! Great sorting!", "Yay! That is right!", "Well done!", "Hooray! Super sorting!"];
+var HOME_SPEECH = "Sorting Machine! Tap the big play button! Then tap a bin to sort each monster!";
+var HOME_PROMPT_SPEECH = "Tap Play! Tap a bin to sort the monster!";
+
+var state = {
+  screen: "home",
+  level: 1,
+  muted: false,
+  talkOn: true,
+  soundOn: true,
+  gestured: false,
+  audioCreated: false,
+  lastSpeech: "",
+  promptSpeech: HOME_PROMPT_SPEECH,
+  promptPicsHTML: "",
+  busy: false,
+  celebrating: false,
+  monster: null,
+  homeMonster: null,
+  rule: null,
+  dots: 0,
+  totalCorrect: 0,
+  lastMonsterKey: "",
+  lastRuleKey: "",
+  runSide: -1,
+  runCount: 0,
+  pendingTimer: null,
+  pulseTimer: null
+};
+window.__SM = { state: state, version: 1 };
+
+/* ---------------- audio (after first tap only) ---------------- */
+var actx = null, masterGain = null;
+function initAudio() {
+  if (actx) return;
+  try {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    actx = new AC();
+    masterGain = actx.createGain();
+    masterGain.gain.value = 0.5;
+    masterGain.connect(actx.destination);
+    state.audioCreated = true;
+  } catch (e) { actx = null; }
+}
+function unlockAudio() {
+  state.gestured = true;
+  initAudio();
+  if (actx && actx.state === "suspended") { try { actx.resume(); } catch (e) {} }
+}
+document.addEventListener("touchstart", unlockAudio, false);
+document.addEventListener("pointerdown", unlockAudio, false);
+document.addEventListener("mousedown", unlockAudio, false);
+
+function tone(freqA, freqB, dur, type, vol, delay) {
+  if (!actx || state.muted || !state.soundOn) return;
+  try {
+    var t0 = actx.currentTime + (delay || 0);
+    var osc = actx.createOscillator(), g = actx.createGain();
+    osc.type = type || "sine";
+    osc.frequency.setValueAtTime(freqA, t0);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqB), t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol || 0.22, t0 + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(g); g.connect(masterGain);
+    osc.start(t0); osc.stop(t0 + dur + 0.05);
+  } catch (e) {}
+}
+function sfxPop() { tone(520, 880, 0.12, "sine", 0.2, 0); }
+function sfxCorrect() { var f = [523, 659, 784, 1047], i; for (i = 0; i < f.length; i++) tone(f[i], f[i], 0.22, "triangle", 0.22, i * 0.09); }
+function sfxGentle() { tone(392, 330, 0.16, "triangle", 0.14, 0); tone(330, 294, 0.2, "triangle", 0.14, 0.15); }
+function sfxCelebrate() { var f = [523, 659, 784, 1047, 784, 1047, 1319], i; for (i = 0; i < f.length; i++) tone(f[i], f[i], 0.26, "triangle", 0.22, i * 0.11); }
+
+/* ---------------- speech (guarded; silent play always works) ---------------- */
+function cleanSpeech(t) {
+  if (!t) return "";
+  return String(t).replace(/\s+/g, " ").replace(/\s+([,.!?])/g, "$1").trim();
+}
+function speak(text) {
+  text = cleanSpeech(text);
+  if (!text) return;
+  state.lastSpeech = text;
+  if (state.muted || !state.talkOn) return;
+  if (!state.gestured && !state.audioCreated) return;
+  if (!("speechSynthesis" in window)) return;
+  try {
+    window.speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(text);
+    u.rate = 0.92; u.pitch = 1.12;
+    try { u.lang = "en-US"; } catch (e1) {}
+    var voices = [], v = null, i;
+    try { voices = window.speechSynthesis.getVoices() || []; } catch (e2) { voices = []; }
+    for (i = 0; i < voices.length; i++) {
+      if (/^en/i.test(voices[i].lang || "") && /female|zira|samantha|google us/i.test(voices[i].name || "")) { v = voices[i]; break; }
+    }
+    if (!v) { for (i = 0; i < voices.length; i++) { if (/^en/i.test(voices[i].lang || "")) { v = voices[i]; break; } } }
+    if (v) u.voice = v;
+    window.speechSynthesis.speak(u);
+  } catch (e) {}
+}
+function stopSpeech() { try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (e) {} }
+
+/* ---------------- traits and rules ---------------- */
+function otherValue(dim, val) {
+  if (dim === "colour") return val === "blue" ? "red" : "blue";
+  if (dim === "eyes") return val === 1 ? 2 : 1;
+  return val === "round" ? "square" : "round";
+}
+function valueForDim(dim) {
+  if (dim === "colour") return rand2() ? "blue" : "red";
+  if (dim === "eyes") return rand2() ? 2 : 1;
+  return rand2() ? "square" : "round";
+}
+function dimShort(dim, val) {
+  if (dim === "colour") return COLOURS[val].word;
+  if (dim === "eyes") return val === 1 ? "one eye" : "two eyes";
+  return val + " head";
+}
+function dimPlural(dim, val) {
+  if (dim === "colour") return COLOURS[val].word + " monsters";
+  if (dim === "eyes") return val === 1 ? "monsters with one eye" : "monsters with two eyes";
+  return val + "-head monsters";
+}
+function capFirst(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
+function binPlace(rule, side) {
+  if (rule.kind === "and") return "in the bin with the " + (side === rule.posSide ? "plus" : "X");
+  var val = side === rule.posSide ? rule.value : otherValue(rule.dim, rule.value);
+  return "in the bin with the " + dimShort(rule.dim, val) + " picture";
+}
+function binPhrase(rule, side, place) {
+  var isPos = side === rule.posSide;
+  if (rule.kind === "and") {
+    if (!isPos) return "All the others go " + place + ".";
+    return dimShort(rule.dims[0], rule.values[rule.dims[0]]) + " and " + dimShort(rule.dims[1], rule.values[rule.dims[1]]) + " go " + place + ".";
+  }
+  var val = isPos ? rule.value : otherValue(rule.dim, rule.value);
+  if (rule.dim === "eyes") return (val === 1 ? "One eye goes " : "Two eyes go ") + place + ".";
+  if (rule.dim === "colour") return COLOURS[val].cap + " ones go " + place + ".";
+  return (val === "round" ? "Round heads go " : "Square heads go ") + place + ".";
+}
+function rulePromptSpeech(rule) {
+  if (rule.kind === "and") {
+    return "Put " + dimShort(rule.dims[0], rule.values[rule.dims[0]]) + " and " + dimShort(rule.dims[1], rule.values[rule.dims[1]]) + " in the bin with the plus! All the others go in the bin with the X. Tap a bin!";
+  }
+  return "Put " + dimPlural(rule.dim, rule.value) + " in the bin with the " + dimShort(rule.dim, rule.value) + " picture! " + capFirst(dimPlural(rule.dim, otherValue(rule.dim, rule.value))) + " go in the other bin. Tap a bin!";
+}
+function makeRule(level) {
+  var rule = null, tries = 0, key = "";
+  while (tries < 12) {
+    tries++;
+    rule = { level: level, posSide: rand2(), kind: level === 1 ? "colour" : (level === 2 ? "eyes" : (level === 3 ? "head" : "and")) };
+    if (rule.kind === "and") {
+      var pair = pick(AND_PAIRS);
+      rule.dims = [pair[0], pair[1]];
+      rule.values = {};
+      rule.values[pair[0]] = valueForDim(pair[0]);
+      rule.values[pair[1]] = valueForDim(pair[1]);
+      key = "and|" + rule.posSide + "|" + pair[0] + "=" + rule.values[pair[0]] + "|" + pair[1] + "=" + rule.values[pair[1]];
+    } else {
+      rule.dim = rule.kind;
+      rule.value = valueForDim(rule.kind);
+      key = rule.kind + "|" + rule.posSide + "|" + rule.value;
+    }
+    if (key !== state.lastRuleKey) break;
+  }
+  rule.key = key;
+  state.lastRuleKey = key;
+  return rule;
+}
+function matchesPositive(m, rule) {
+  if (rule.kind === "and") {
+    return m[rule.dims[0]] === rule.values[rule.dims[0]] && m[rule.dims[1]] === rule.values[rule.dims[1]];
+  }
+  return m[rule.dim] === rule.value;
+}
+function correctSideFor(m, rule) {
+  return matchesPositive(m, rule) ? rule.posSide : 1 - rule.posSide;
+}
+function monsterKey(m) { return m.colour + "|" + m.eyes + "|" + m.head; }
+function makeMonsterTraits() {
+  return {
+    colour: rand2() ? "blue" : "red",
+    eyes: rand2() ? 2 : 1,
+    head: rand2() ? "square" : "round",
+    antennae: pick(["none", "ball", "curl"]),
+    feet: pick(["oval", "toes"]),
+    spots: randInt(0, 3),
+    mouth: pick(["smile", "grin", "open"]),
+    arms: pick(["down", "up"]),
+    belly: rand2() === 1
+  };
+}
+function makeMonster(rule) {
+  var m = null, tries = 0;
+  while (tries < 24) {
+    tries++;
+    m = makeMonsterTraits();
+    if (monsterKey(m) !== state.lastMonsterKey) break;
+  }
+  /* keep the two answers mixing: never deal a third monster in a row
+     that belongs in the same bin */
+  if (state.runCount >= 2 && correctSideFor(m, rule) === state.runSide) {
+    if (rule.kind === "and") {
+      if (matchesPositive(m, rule)) {
+        var dim = pick([rule.dims[0], rule.dims[1]]);
+        m[dim] = otherValue(dim, m[dim]);
+      } else {
+        m[rule.dims[0]] = rule.values[rule.dims[0]];
+        m[rule.dims[1]] = rule.values[rule.dims[1]];
+      }
+    } else {
+      m[rule.dim] = otherValue(rule.dim, m[rule.dim]);
+    }
+  }
+  var side = correctSideFor(m, rule);
+  if (side === state.runSide) { state.runCount++; } else { state.runSide = side; state.runCount = 1; }
+  state.lastMonsterKey = monsterKey(m);
+  return m;
+}
+function monsterSpeech(m) {
+  return "I am " + COLOURS[m.colour].word + ". I have " + (m.eyes === 1 ? "one eye" : "two eyes") + ". My head is " + m.head + "!";
+}
+
+/* ---------------- SVG art (monsters and bin rule icons) ---------------- */
+function eyeSVG(cx, cy, r) {
+  return '<ellipse cx="' + cx + '" cy="' + cy + '" rx="' + r + '" ry="' + (r * 1.08) + '" fill="#ffffff" stroke="#22304a" stroke-width="5"/>'
+    + '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r * 0.46) + '" fill="#22304a"/>'
+    + '<circle cx="' + (cx - r * 0.16) + '" cy="' + (cy - r * 0.18) + '" r="' + (r * 0.15) + '" fill="#ffffff"/>';
+}
+function colourIconSVG(colourKey, cx, cy, s) {
+  var c = COLOURS[colourKey], w = 68 * s, h = 60 * s;
+  return '<rect x="' + (cx - w / 2) + '" y="' + (cy - h / 2) + '" width="' + w + '" height="' + h + '" rx="' + (20 * s) + '" fill="' + c.fill + '" stroke="' + c.dark + '" stroke-width="' + (5 * s) + '"/>'
+    + '<path d="M' + (cx - 16 * s) + ' ' + (cy + 4 * s) + ' Q' + cx + ' ' + (cy + 18 * s) + ' ' + (cx + 16 * s) + ' ' + (cy + 4 * s) + '" fill="none" stroke="#ffffff" stroke-width="' + (5 * s) + '" stroke-linecap="round"/>';
+}
+function eyesIconSVG(n, cx, cy, s) {
+  if (n === 1) return eyeSVG(cx, cy, 27 * s);
+  return eyeSVG(cx - 29 * s, cy, 22 * s) + eyeSVG(cx + 29 * s, cy, 22 * s);
+}
+function headIconSVG(shape, cx, cy, s) {
+  var body;
+  if (shape === "round") {
+    body = '<circle cx="' + cx + '" cy="' + cy + '" r="' + (31 * s) + '" fill="#8b5cf6" stroke="#5b21b6" stroke-width="' + (5 * s) + '"/>';
+  } else {
+    body = '<rect x="' + (cx - 31 * s) + '" y="' + (cy - 31 * s) + '" width="' + (62 * s) + '" height="' + (62 * s) + '" rx="' + (7 * s) + '" fill="#8b5cf6" stroke="#5b21b6" stroke-width="' + (5 * s) + '"/>';
+  }
+  return body + '<path d="M' + (cx - 14 * s) + ' ' + (cy + 8 * s) + ' Q' + cx + ' ' + (cy + 20 * s) + ' ' + (cx + 14 * s) + ' ' + (cy + 8 * s) + '" fill="none" stroke="#ffffff" stroke-width="' + (5 * s) + '" stroke-linecap="round"/>';
+}
+function dimIconSVG(dim, val, cx, cy, s) {
+  if (dim === "colour") return colourIconSVG(val, cx, cy, s);
+  if (dim === "eyes") return eyesIconSVG(val, cx, cy, s);
+  return headIconSVG(val, cx, cy, s);
+}
+function binSVG(rule, side) {
+  var isPos = side === rule.posSide, icon = "";
+  if (rule.kind === "and") {
+    icon = dimIconSVG(rule.dims[0], rule.values[rule.dims[0]], 92, 66, 0.68)
+      + '<text x="150" y="82" font-size="46" font-weight="900" text-anchor="middle" fill="#33415c">+</text>'
+      + dimIconSVG(rule.dims[1], rule.values[rule.dims[1]], 208, 66, 0.68);
+    if (!isPos) {
+      icon += '<line x1="42" y1="26" x2="258" y2="106" stroke="#ef476f" stroke-width="11" stroke-linecap="round"/>'
+        + '<line x1="258" y1="26" x2="42" y2="106" stroke="#ef476f" stroke-width="11" stroke-linecap="round"/>';
+    }
+  } else {
+    var val = isPos ? rule.value : otherValue(rule.dim, rule.value);
+    icon = dimIconSVG(rule.dim, val, 150, 66, 1.05);
+  }
+  return '<svg viewBox="0 0 300 200" focusable="false" aria-hidden="true">'
+    + '<path d="M58 104 L242 104 L224 186 L76 186 Z" fill="#ffd166" stroke="#92400e" stroke-width="5"/>'
+    + '<path d="M96 112 L92 178 M150 112 L150 178 M204 112 L208 178" stroke="#d97706" stroke-width="5"/>'
+    + '<rect x="46" y="92" width="208" height="22" rx="10" fill="#fb923c" stroke="#92400e" stroke-width="4"/>' + icon + '</svg>';
+}
+function binMiniSVG(rule, side) {
+  var icon;
+  if (rule.kind === "and") {
+    icon = dimIconSVG(rule.dims[0], rule.values[rule.dims[0]], 42, 45, 0.55)
+      + '<text x="80" y="58" font-size="34" font-weight="900" text-anchor="middle" fill="#33415c">+</text>'
+      + dimIconSVG(rule.dims[1], rule.values[rule.dims[1]], 118, 45, 0.55);
+    if (side !== rule.posSide) {
+      icon += '<line x1="14" y1="12" x2="146" y2="78" stroke="#ef476f" stroke-width="9" stroke-linecap="round"/>'
+        + '<line x1="146" y1="12" x2="14" y2="78" stroke="#ef476f" stroke-width="9" stroke-linecap="round"/>';
+    }
+  } else {
+    var val = side === rule.posSide ? rule.value : otherValue(rule.dim, rule.value);
+    icon = dimIconSVG(rule.dim, val, 80, 45, 0.72);
+  }
+  return '<svg viewBox="0 0 160 90" focusable="false" aria-hidden="true">' + icon + '</svg>';
+}
+function ruleMiniSVG(rule) { return binMiniSVG(rule, rule.posSide); }
+function monsterSVG(m) {
+  var c = COLOURS[m.colour], s = "", i;
+  var spotPos = [[56, 170, 10], [164, 184, 9], [70, 198, 8]];
+  if (m.antennae === "ball") {
+    s += '<line x1="110" y1="40" x2="110" y2="18" stroke="' + c.dark + '" stroke-width="6" stroke-linecap="round"/>'
+      + '<circle cx="110" cy="12" r="10" fill="#ffd166" stroke="#92400e" stroke-width="3"/>';
+  } else if (m.antennae === "curl") {
+    s += '<path d="M110 40 Q104 20 122 16 Q136 13 134 24" fill="none" stroke="' + c.dark + '" stroke-width="6" stroke-linecap="round"/>'
+      + '<circle cx="134" cy="26" r="6" fill="#ffd166" stroke="#92400e" stroke-width="3"/>';
+  }
+  if (m.arms === "up") {
+    s += '<ellipse cx="24" cy="108" rx="15" ry="30" fill="' + c.dark + '" transform="rotate(28 24 108)"/>'
+      + '<ellipse cx="196" cy="108" rx="15" ry="30" fill="' + c.dark + '" transform="rotate(-28 196 108)"/>';
+  } else {
+    s += '<ellipse cx="24" cy="156" rx="15" ry="30" fill="' + c.dark + '" transform="rotate(18 24 156)"/>'
+      + '<ellipse cx="196" cy="156" rx="15" ry="30" fill="' + c.dark + '" transform="rotate(-18 196 156)"/>';
+  }
+  if (m.feet === "toes") {
+    s += '<ellipse cx="68" cy="218" rx="24" ry="10" fill="#33415c"/><ellipse cx="88" cy="220" rx="13" ry="8" fill="#33415c"/>'
+      + '<ellipse cx="132" cy="220" rx="13" ry="8" fill="#33415c"/><ellipse cx="152" cy="218" rx="24" ry="10" fill="#33415c"/>';
+  } else {
+    s += '<ellipse cx="74" cy="218" rx="27" ry="11" fill="#33415c"/><ellipse cx="146" cy="218" rx="27" ry="11" fill="#33415c"/>';
+  }
+  if (m.head === "round") {
+    s += '<ellipse cx="110" cy="126" rx="84" ry="90" fill="' + c.fill + '" stroke="' + c.dark + '" stroke-width="5"/>';
+  } else {
+    s += '<rect x="26" y="36" width="168" height="180" rx="16" fill="' + c.fill + '" stroke="' + c.dark + '" stroke-width="5"/>';
+  }
+  for (i = 0; i < m.spots; i++) {
+    s += '<circle cx="' + spotPos[i][0] + '" cy="' + spotPos[i][1] + '" r="' + spotPos[i][2] + '" fill="#ffffff" opacity="0.5"/>';
+  }
+  if (m.belly) {
+    s += '<ellipse cx="110" cy="184" rx="42" ry="26" fill="#ffffff" opacity="0.55"/>';
+  }
+  if (m.eyes === 1) { s += eyeSVG(110, 102, 27); } else { s += eyeSVG(72, 102, 22) + eyeSVG(148, 102, 22); }
+  if (m.mouth === "grin") {
+    s += '<rect x="86" y="140" width="48" height="19" rx="9" fill="#ffffff" stroke="#22304a" stroke-width="4"/>'
+      + '<line x1="110" y1="142" x2="110" y2="157" stroke="#22304a" stroke-width="3"/>';
+  } else if (m.mouth === "open") {
+    s += '<ellipse cx="110" cy="152" rx="16" ry="12" fill="#7f1d1d" stroke="#22304a" stroke-width="4"/>';
+  } else {
+    s += '<path d="M88 146 Q110 166 132 146" fill="none" stroke="#22304a" stroke-width="6" stroke-linecap="round"/>';
+  }
+  return '<svg viewBox="0 0 220 232" focusable="false" aria-hidden="true">' + s + '</svg>';
+}
+
+/* ---------------- small DOM helpers ---------------- */
+function wiggle(el) {
+  if (!el || prefersReduced) return;
+  el.classList.remove("wobble");
+  void el.offsetWidth;
+  el.classList.add("wobble");
+  setTimeout(function () { el.classList.remove("wobble"); }, 520);
+}
+function renderDots() {
+  var dots = $("dotsRow").children, i;
+  for (i = 0; i < dots.length; i++) {
+    dots[i].className = i < state.dots ? "dot done" : "dot";
+  }
+}
+function renderPrompt(picsHTML, text, speech) {
+  var pp = $("promptPics"), pt = $("promptText");
+  if (pp) pp.innerHTML = picsHTML;
+  if (pt) pt.textContent = text;
+  state.promptPicsHTML = picsHTML;
+  state.promptSpeech = speech;
+}
+function renderMonsterInto(m, artEl, btnEl) {
+  if (artEl) artEl.innerHTML = monsterSVG(m);
+  if (btnEl) btnEl.setAttribute("aria-label", "Monster. " + monsterSpeech(m) + " Tap to hear again.");
+}
+function clearHintPulse() {
+  var l = $("binLeft"), r = $("binRight");
+  if (l) l.classList.remove("hint-pulse");
+  if (r) r.classList.remove("hint-pulse");
+}
+function clearPending() {
+  if (state.pendingTimer) { clearTimeout(state.pendingTimer); state.pendingTimer = null; }
+  if (state.pulseTimer) { clearTimeout(state.pulseTimer); state.pulseTimer = null; }
+  clearHintPulse();
+}
+
+/* ---------------- game flow ---------------- */
+function startLevel(level, announce) {
+  state.level = level;
+  state.rule = makeRule(level);
+  state.dots = 0;
+  state.runSide = -1;
+  state.runCount = 0;
+  state.busy = false;
+  state.celebrating = false;
+  $("celebrateBtn").hidden = true;
+  clearHintPulse();
+  var mbtn = $("monsterBtn");
+  mbtn.classList.remove("wobble");
+  mbtn.classList.remove("pop-in");
+  mbtn.classList.remove("sorted-left");
+  mbtn.classList.remove("sorted-right");
+  state.monster = makeMonster(state.rule);
+  $("binLeft").innerHTML = '<span class="bin-icon" aria-hidden="true">' + binSVG(state.rule, 0) + '</span><span class="bin-hint" aria-hidden="true">👇</span>';
+  $("binRight").innerHTML = '<span class="bin-icon" aria-hidden="true">' + binSVG(state.rule, 1) + '</span><span class="bin-hint" aria-hidden="true">👇</span>';
+  $("binLeft").setAttribute("aria-label", "Left bin. " + binPhrase(state.rule, 0, "here"));
+  $("binRight").setAttribute("aria-label", "Right bin. " + binPhrase(state.rule, 1, "here"));
+  renderMonsterInto(state.monster, $("monsterArt"), $("monsterBtn"));
+  renderDots();
+  renderPrompt(ruleMiniSVG(state.rule), "Tap a bin! 👆🗑️", rulePromptSpeech(state.rule));
+  if (announce) speak(state.promptSpeech);
+}
+function nextMonster() {
+  state.monster = makeMonster(state.rule);
+  renderMonsterInto(state.monster, $("monsterArt"), $("monsterBtn"));
+  var btn = $("monsterBtn");
+  btn.classList.remove("pop-in");
+  void btn.offsetWidth;
+  btn.classList.add("pop-in");
+  renderPrompt(ruleMiniSVG(state.rule), "Tap a bin! 👆🗑️", rulePromptSpeech(state.rule));
+}
+function pulseCorrectBin(side) {
+  var el = side === 0 ? $("binLeft") : $("binRight");
+  if (state.pulseTimer) clearTimeout(state.pulseTimer);
+  clearHintPulse();
+  el.classList.add("hint-pulse");
+  state.pulseTimer = setTimeout(function () {
+    el.classList.remove("hint-pulse");
+    state.pulseTimer = null;
+  }, 1600);
+}
+function startCelebration() {
+  state.celebrating = true;
+  state.busy = true;
+  $("celebrateBtn").hidden = false;
+  sfxCelebrate();
+  speak("Great! You did it! Five sorted! Tap the big arrow for a new rule!");
+  clearPending();
+  state.pendingTimer = setTimeout(function () { advanceFromCelebration(); }, 3400);
+}
+function advanceFromCelebration() {
+  if (!state.celebrating) return;
+  state.celebrating = false;
+  clearPending();
+  startLevel(state.level + 1, true);
+}
+function sortToBin(side) {
+  if (state.busy || state.celebrating || !state.monster || !state.rule) return;
+  unlockAudio();
+  var correctSide = correctSideFor(state.monster, state.rule);
+  var btn = $("monsterBtn");
+  if (side === correctSide) {
+    state.busy = true;
+    sfxCorrect();
+    speak(pick(PRAISE) + " " + binPhrase(state.rule, correctSide, binPlace(state.rule, correctSide)));
+    btn.classList.remove("wobble");
+    btn.classList.remove("sorted-left");
+    btn.classList.remove("sorted-right");
+    void btn.offsetWidth;
+    btn.classList.add(side === 0 ? "sorted-left" : "sorted-right");
+    clearPending();
+    state.pendingTimer = setTimeout(function () {
+      btn.classList.remove("sorted-left");
+      btn.classList.remove("sorted-right");
+      state.busy = false;
+      state.pendingTimer = null;
+      if (state.screen !== "game") return;
+      state.dots++;
+      state.totalCorrect++;
+      renderDots();
+      if (state.dots >= 5) { startCelebration(); } else { nextMonster(); }
+    }, prefersReduced ? 80 : 700);
+  } else {
+    sfxGentle();
+    wiggle(btn);
+    var guidance = "Try the other bin! " + binPhrase(state.rule, correctSide, binPlace(state.rule, correctSide));
+    speak(guidance);
+    renderPrompt(binMiniSVG(state.rule, correctSide), "Try the other bin! 👆", guidance);
+    pulseCorrectBin(correctSide);
+  }
+}
+function showScreen(name) {
+  state.screen = name;
+  $("screen-home").className = "screen" + (name === "home" ? " active" : "");
+  $("screen-game").className = "screen" + (name === "game" ? " active" : "");
+}
+function goHome() {
+  clearPending();
+  state.busy = false;
+  state.celebrating = false;
+  $("binLeft").classList.remove("hint-pulse");
+  $("binRight").classList.remove("hint-pulse");
+  $("celebrateBtn").hidden = true;
+  state.homeMonster = makeMonsterTraits();
+  renderMonsterInto(state.homeMonster, $("homeMonsterArt"), $("homeMonsterBtn"));
+  state.promptSpeech = HOME_PROMPT_SPEECH;
+  showScreen("home");
+}
+
+/* ---------------- controls (every button narrates) ---------------- */
+$("playBtn").addEventListener("click", function () {
+  unlockAudio();
+  sfxPop();
+  showScreen("game");
+  startLevel(1, true);
+});
+$("homeBtn").addEventListener("click", function () {
+  unlockAudio();
+  if (state.screen === "home") { speak(HOME_PROMPT_SPEECH); return; }
+  goHome();
+  sfxPop();
+  speak(HOME_PROMPT_SPEECH);
+});
+$("titleBtn").addEventListener("click", function () {
+  unlockAudio();
+  if (state.screen === "game" && state.rule) { speak(rulePromptSpeech(state.rule)); }
+  else { speak(HOME_SPEECH); }
+});
+$("speakBtn").addEventListener("click", function () {
+  unlockAudio();
+  sfxPop();
+  speak(state.screen === "game" ? state.promptSpeech : HOME_PROMPT_SPEECH);
+});
+$("muteBtn").addEventListener("click", function () {
+  unlockAudio();
+  state.muted = !state.muted;
+  this.setAttribute("aria-pressed", state.muted ? "true" : "false");
+  this.textContent = state.muted ? "🔇" : "🔊";
+  speak(state.muted ? "Sound off." : "Sound on.");
+  if (!state.muted) sfxPop();
+});
+$("parentsBtn").addEventListener("click", function () {
+  unlockAudio();
+  $("parentsPanel").hidden = false;
+  speak("Grown-ups controls. Talking and sounds.");
+});
+$("talkBtn").addEventListener("click", function () {
+  unlockAudio();
+  state.talkOn = !state.talkOn;
+  this.setAttribute("aria-pressed", state.talkOn ? "true" : "false");
+  speak(state.talkOn ? "Talking on." : "Talking off.");
+});
+$("soundBtn").addEventListener("click", function () {
+  unlockAudio();
+  state.soundOn = !state.soundOn;
+  this.setAttribute("aria-pressed", state.soundOn ? "true" : "false");
+  speak(state.soundOn ? "Sounds on." : "Sounds off.");
+  if (state.soundOn) sfxPop();
+});
+$("closeParentsBtn").addEventListener("click", function () {
+  unlockAudio();
+  $("parentsPanel").hidden = true;
+  speak("Closed.");
+});
+$("homePrompt").addEventListener("click", function () {
+  unlockAudio();
+  sfxPop();
+  speak(HOME_PROMPT_SPEECH);
+});
+$("homeMonsterBtn").addEventListener("click", function () {
+  unlockAudio();
+  wiggle($("homeMonsterBtn"));
+  if (state.homeMonster) speak(monsterSpeech(state.homeMonster));
+});
+$("promptBtn").addEventListener("click", function () {
+  unlockAudio();
+  sfxPop();
+  speak(state.promptSpeech);
+});
+$("monsterBtn").addEventListener("click", function () {
+  unlockAudio();
+  if (state.busy || !state.monster) return;
+  wiggle($("monsterArt"));
+  speak(monsterSpeech(state.monster));
+});
+$("binLeft").addEventListener("click", function () { sortToBin(0); });
+$("binRight").addEventListener("click", function () { sortToBin(1); });
+$("celebrateBtn").addEventListener("click", function () {
+  unlockAudio();
+  sfxPop();
+  advanceFromCelebration();
+});
+
+/* init */
+state.homeMonster = makeMonsterTraits();
+renderMonsterInto(state.homeMonster, $("homeMonsterArt"), $("homeMonsterBtn"));
+try { if ("speechSynthesis" in window) window.speechSynthesis.getVoices(); } catch (e) {}
+
+/* ================================================================
+   iOS 10 / Safari 10.1 tap bridge (adapted from kids-number-line).
+   Sloppy-tap rule: NO distance/duration budget. A tap fires iff the
+   touch ENDS (re-hit-tested via elementFromPoint, resolved through
+   SVG/text children) on the same interactive element it started on.
+   touchmove is blocked on the play surface to stop scroll/bounce.
+   Visible height: app height = innerHeight minus the 144px iPad
+   Safari bar reserve (standalone excluded), with vp-short classes.
+   ================================================================ */
+(function () {
+  function manualMatch(el, sel) {
+    try {
+      if (!sel) return false;
+      var c = sel.charAt(0);
+      if (c === "#") return el.id === sel.slice(1);
+      if (c === ".") {
+        if (el.classList && el.classList.contains) return el.classList.contains(sel.slice(1));
+        var cls = (el.className && el.className.baseVal !== undefined) ? el.className.baseVal : (el.className || "");
+        return (" " + String(cls) + " ").indexOf(" " + sel.slice(1) + " ") >= 0;
+      }
+      if (c === "[") {
+        var attr = sel.slice(1, sel.length - 1).split("=")[0];
+        return !!(el.hasAttribute && el.hasAttribute(attr));
+      }
+      return ((el.tagName || el.localName || "") + "").toLowerCase() === sel.toLowerCase();
+    } catch (err) { return false; }
+  }
+  function elMatches(el, sel) {
+    if (!el || el.nodeType !== 1) return false;
+    var m = null;
+    try { m = el.matches || el.webkitMatchesSelector; } catch (err) { m = null; }
+    if (m) {
+      try { return !!m.call(el, sel); } catch (err) { return manualMatch(el, sel); }
+    }
+    return manualMatch(el, sel);
+  }
+  function nearestInteractive(el) {
+    var narratable = null;
+    while (el && el.nodeType === 1) {
+      if (elMatches(el, "button")) return el;
+      if (!narratable && elMatches(el, "[data-narrate]")) narratable = el;
+      el = el.parentNode;
+    }
+    return narratable;
+  }
+  var supEl = null, supUntil = 0, supManualDone = false;
+  document.addEventListener("click", function (e) {
+    if (!supEl) return;
+    if (Date.now() > supUntil) { supEl = null; return; }
+    if (nearestInteractive(e.target) === supEl) {
+      if (!supManualDone) { supManualDone = true; return; }
+      supEl = null;
+      if (e.stopPropagation) e.stopPropagation();
+      if (e.preventDefault) e.preventDefault();
+    }
+  }, true);
+  function dispatchClick(el) {
+    if (el.click) { el.click(); return; }
+    try {
+      var ev = document.createEvent("MouseEvents");
+      ev.initMouseEvent("click", true, true, window, 0, 0, 0, 0, 0, false, false, false, false, 0, null);
+      el.dispatchEvent(ev);
+    } catch (err) {}
+  }
+  function fireTap(el) {
+    supEl = el; supUntil = Date.now() + 1000; supManualDone = false;
+    try { dispatchClick(el); } catch (err) {}
+    supManualDone = true;
+    window.setTimeout(function () { if (Date.now() > supUntil) supEl = null; }, 1100);
+  }
+  var touchStart = null;
+  document.addEventListener("touchstart", function (e) {
+    try {
+      var t = e.touches && e.touches[0];
+      touchStart = t ? { x: t.clientX, y: t.clientY, time: Date.now(), el: nearestInteractive(e.target) } : null;
+    } catch (err) { touchStart = null; }
+  }, false);
+  document.addEventListener("touchcancel", function () { touchStart = null; }, false);
+  document.addEventListener("touchend", function (e) {
+    if (!touchStart) return;
+    var t = e.changedTouches && e.changedTouches[0];
+    var start = touchStart;
+    touchStart = null;
+    if (!start.el || start.el.disabled) return;
+    var endEl = null, probed = false;
+    if (t) {
+      try {
+        var ptEl = document.elementFromPoint(t.clientX, t.clientY);
+        if (ptEl) { probed = true; endEl = nearestInteractive(ptEl); }
+      } catch (err) { endEl = null; }
+    }
+    if (!probed) {
+      try { endEl = nearestInteractive((t && t.target) || e.target); } catch (err) { endEl = null; }
+    }
+    if (endEl !== start.el) return;
+    if (e.preventDefault) e.preventDefault();
+    fireTap(start.el);
+  }, false);
+  document.addEventListener("touchmove", function (e) {
+    if (e.preventDefault) e.preventDefault();
+  }, false);
+  document.addEventListener("gesturestart", function (e) { if (e.preventDefault) e.preventDefault(); });
+  function visibleHeight() {
+    var h = window.innerHeight || (document.documentElement && document.documentElement.clientHeight) || 0;
+    if (!h) return 0;
+    var ua = navigator.userAgent || "";
+    var isIPadSafari = /iPad/.test(ua) && /Safari\//.test(ua) && !/CriOS|FxiOS/.test(ua) && !navigator.standalone;
+    if (isIPadSafari) h -= 144;
+    return h > 200 ? h : window.innerHeight || h;
+  }
+  function setAppHeight() {
+    var h = visibleHeight();
+    if (!h) return;
+    var app = document.getElementById("app");
+    if (app) app.style.height = h + "px";
+    var cls = document.documentElement.classList;
+    if (cls) {
+      if (h <= 700) cls.add("vp-short"); else cls.remove("vp-short");
+      if (h <= 560) cls.add("vp-veryshort"); else cls.remove("vp-veryshort");
+    }
+  }
+  setAppHeight();
+  window.addEventListener("resize", setAppHeight, false);
+  window.addEventListener("orientationchange", function () {
+    window.setTimeout(setAppHeight, 60);
+    window.setTimeout(setAppHeight, 350);
+    window.setTimeout(setAppHeight, 900);
+  }, false);
+  window.addEventListener("load", setAppHeight, false);
+  document.addEventListener("DOMContentLoaded", setAppHeight, false);
+  window.setTimeout(setAppHeight, 400);
+  window.setTimeout(setAppHeight, 1000);
+})();
+    </script>
+  </body>
+</html>

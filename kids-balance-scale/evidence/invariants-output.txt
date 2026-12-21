@@ -1,0 +1,8 @@
+puzzles checked: 4500
+distinct puzzle keys: 678
+shape counts: {"circle":4225,"star":4229,"diamond":4181,"triangle":4268,"cat":4294,"heart":4282,"fish":4314,"square":4298}
+colour counts: {"yellow":4877,"green":4871,"orange":4834,"purple":4921,"teal":4823,"red":4880,"blue":4885}
+totals lv0: 3,4,5
+totals lv1: 4,5,6,7
+totals lv2: 6,7,8,9
+FAILURES: 0

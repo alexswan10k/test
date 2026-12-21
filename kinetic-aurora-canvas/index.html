@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kinetic Aurora Canvas</title>
+  <style>
+    :root {
+      --bg: #040812;
+      --fg: #eaf6ff;
+      --muted: rgba(234, 246, 255, 0.72);
+      --panel: rgba(8, 18, 34, 0.42);
+      --panel-border: rgba(150, 220, 255, 0.18);
+      --accent: #7ef2d4;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(ellipse at 50% 120%, #10233f 0%, #07101f 35%, var(--bg) 100%);
+      color: var(--fg);
+      font-family: "Avenir Next", "Segoe UI", "Trebuchet MS", sans-serif;
+    }
+
+    canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .ui {
+      position: fixed;
+      top: 18px;
+      left: 18px;
+      max-width: min(420px, calc(100vw - 36px));
+      padding: 14px 16px 12px;
+      border-radius: 14px;
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .eyebrow {
+      font-size: 11px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(22px, 4vw, 32px);
+      line-height: 1.05;
+      font-weight: 650;
+      letter-spacing: 0.01em;
+    }
+
+    p {
+      margin: 8px 0 0;
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    .hint {
+      margin-top: 10px;
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      color: rgba(234, 246, 255, 0.62);
+    }
+
+    .badge {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: rgba(234, 246, 255, 0.78);
+      background: rgba(8, 18, 34, 0.35);
+      border: 1px solid rgba(150, 220, 255, 0.14);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      pointer-events: none;
+    }
+
+    @media (max-width: 640px) {
+      .ui {
+        top: 12px;
+        left: 12px;
+        padding: 12px 13px 10px;
+      }
+      .badge { right: 12px; bottom: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="aurora" aria-label="Animated aurora canvas" role="img"></canvas>
+  <div class="ui">
+    <div class="eyebrow">Vibe Exp / Canvas</div>
+    <h1>Kinetic Aurora Canvas</h1>
+    <p>Layered light ribbons drift across the night sky. Steer the aurora with your pointer.</p>
+    <div class="hint">Move to steer · Click or tap for a color burst</div>
+  </div>
+  <div class="badge" id="motionBadge">Live motion</div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('aurora');
+      const ctx = canvas.getContext('2d');
+      const badge = document.getElementById('motionBadge');
+      const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+      let reducedMotion = motionQuery.matches;
+
+      const state = {
+        w: 0,
+        h: 0,
+        dpr: 1,
+        time: 0,
+        lastFrame: 0,
+        pointerX: 0.5,
+        pointerY: 0.45,
+        targetX: 0.5,
+        targetY: 0.45,
+        pointerActive: false,
+        bursts: [],
+        animating: false,
+        raf: 0,
+        motionQuery
+      };
+
+      const ribbons = [
+        { hue: 165, amp: 0.085, freq: 1.15, speed: 0.00018, y: 0.34, thickness: 0.17, alpha: 0.34, drift: 0.0 },
+        { hue: 195, amp: 0.070, freq: 1.55, speed: 0.00022, y: 0.42, thickness: 0.14, alpha: 0.28, drift: 1.3 },
+        { hue: 130, amp: 0.095, freq: 0.95, speed: 0.00014, y: 0.50, thickness: 0.20, alpha: 0.24, drift: 2.4 },
+        { hue: 265, amp: 0.060, freq: 1.85, speed: 0.00020, y: 0.30, thickness: 0.12, alpha: 0.20, drift: 3.6 },
+        { hue: 190, amp: 0.050, freq: 2.25, speed: 0.00016, y: 0.58, thickness: 0.10, alpha: 0.16, drift: 4.8 }
+      ];
+
+      const stars = [];
+
+      function prefersReducedMotion() {
+        return reducedMotion;
+      }
+
+      function updateBadge(isReduced = prefersReducedMotion()) {
+        badge.textContent = isReduced ? 'Reduced motion' : 'Live motion';
+      }
+
+      function clamp(value, min, max) {
+        return Math.max(min, Math.min(max, value));
+      }
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const width = Math.max(1, Math.floor(window.innerWidth));
+        const height = Math.max(1, Math.floor(window.innerHeight));
+        const nextW = Math.floor(width * dpr);
+        const nextH = Math.floor(height * dpr);
+
+        if (nextW === state.w && nextH === state.h && dpr === state.dpr) {
+          return;
+        }
+
+        state.w = nextW;
+        state.h = nextH;
+        state.dpr = dpr;
+        canvas.width = nextW;
+        canvas.height = nextH;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        buildStars(width, height);
+        render(performance.now(), true);
+      }
+
+      function buildStars(width, height) {
+        stars.length = 0;
+        const count = clamp(Math.round((width * height) / 2600), 60, 220);
+        for (let i = 0; i < count; i++) {
+          stars.push({
+            x: Math.random() * width,
+            y: Math.random() * height * 0.78,
+            r: Math.random() * 1.6 + 0.2,
+            a: Math.random() * 0.45 + 0.15,
+            twinkle: Math.random() * Math.PI * 2
+          });
+        }
+      }
+
+      function setPointer(clientX, clientY) {
+        state.targetX = clamp(clientX / window.innerWidth, 0, 1);
+        state.targetY = clamp(clientY / window.innerHeight, 0, 1);
+        state.pointerActive = true;
+      }
+
+      function addBurst(clientX, clientY) {
+        const width = window.innerWidth;
+        const height = window.innerHeight;
+        const x = clamp(clientX / width, 0, 1);
+        const y = clamp(clientY / height, 0, 1);
+        const hue = 150 + x * 120 + (Math.random() * 40 - 20);
+        const burst = {
+          x,
+          y,
+          hue,
+          radius: 0,
+          maxRadius: Math.min(width, height) * (0.18 + Math.random() * 0.12),
+          alpha: 0.85,
+          life: 0,
+          maxLife: prefersReducedMotion() ? 1 : 1400
+        };
+        if (prefersReducedMotion()) {
+          // Keep a single calm burst in reduced-motion mode (no animation).
+          state.bursts = [burst];
+          render(performance.now(), true);
+          return;
+        }
+        state.bursts.push(burst);
+        if (state.bursts.length > 8) {
+          state.bursts.shift();
+        }
+      }
+
+      function drawBackground(width, height, t) {
+        ctx.clearRect(0, 0, width, height);
+
+        const sky = ctx.createLinearGradient(0, 0, 0, height);
+        sky.addColorStop(0, '#02050d');
+        sky.addColorStop(0.35, '#071326');
+        sky.addColorStop(0.7, '#0a1f2f');
+        sky.addColorStop(1, '#040912');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, width, height);
+
+        const glowX = width * (0.35 + (state.pointerX - 0.5) * 0.18);
+        const glowY = height * (0.22 + (state.pointerY - 0.5) * 0.08);
+        const glow = ctx.createRadialGradient(glowX, glowY, 0, glowX, glowY, Math.max(width, height) * 0.55);
+        glow.addColorStop(0, 'rgba(70, 180, 255, 0.11)');
+        glow.addColorStop(0.35, 'rgba(90, 255, 190, 0.06)');
+        glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, width, height);
+
+        for (let i = 0; i < stars.length; i++) {
+          const s = stars[i];
+          const twinkle = prefersReducedMotion() ? 0 : (Math.sin(t * 0.0012 + s.twinkle) * 0.08);
+          ctx.beginPath();
+          ctx.fillStyle = `rgba(220, 242, 255, ${clamp(s.a + twinkle, 0.05, 0.75)})`;
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Distant horizon haze
+        const haze = ctx.createLinearGradient(0, height * 0.62, 0, height);
+        haze.addColorStop(0, 'rgba(20, 60, 70, 0)');
+        haze.addColorStop(0.55, 'rgba(18, 55, 62, 0.10)');
+        haze.addColorStop(1, 'rgba(5, 18, 22, 0.55)');
+        ctx.fillStyle = haze;
+        ctx.fillRect(0, height * 0.55, width, height * 0.45);
+
+        // Low hills silhouette for depth
+        ctx.fillStyle = 'rgba(3, 10, 16, 0.92)';
+        ctx.beginPath();
+        ctx.moveTo(0, height);
+        ctx.lineTo(0, height * 0.84);
+        ctx.quadraticCurveTo(width * 0.18, height * 0.76, width * 0.36, height * 0.83);
+        ctx.quadraticCurveTo(width * 0.58, height * 0.90, width * 0.76, height * 0.79);
+        ctx.quadraticCurveTo(width * 0.90, height * 0.73, width, height * 0.80);
+        ctx.lineTo(width, height);
+        ctx.closePath();
+        ctx.fill();
+      }
+      function ribbonY(ribbon, xRatio, t, width, height) {
+        const pointerOffsetX = (state.pointerX - 0.5) * width * 0.16;
+        const pointerOffsetY = (state.pointerY - 0.5) * height * 0.18;
+        const base = height * ribbon.y + pointerOffsetY * (0.35 + ribbon.amp);
+        const wave1 = Math.sin(xRatio * Math.PI * (2.2 * ribbon.freq) + t * ribbon.speed * 6.2 + ribbon.drift) * ribbon.amp * height;
+        const wave2 = Math.sin(xRatio * Math.PI * (4.6 * ribbon.freq) - t * ribbon.speed * 4.1 + ribbon.drift * 0.7) * ribbon.amp * 0.42 * height;
+        const wave3 = Math.sin((xRatio + 0.12) * Math.PI * (1.2 * ribbon.freq) + t * ribbon.speed * 2.6) * ribbon.amp * 0.25 * height;
+        const steer = Math.sin(xRatio * Math.PI) * pointerOffsetX * 0.18;
+        return base + wave1 + wave2 + wave3 + steer;
+      }
+
+      function drawRibbon(ribbon, width, height, t, index) {
+        const steps = 72;
+        const topPoints = [];
+        const bottomPoints = [];
+        const thickness = height * ribbon.thickness;
+        const fold = (state.pointerX - 0.5) * 0.18;
+
+        for (let i = 0; i <= steps; i++) {
+          const ratio = i / steps;
+          const x = ratio * width;
+          const y = ribbonY(ribbon, ratio, t, width, height);
+          const pinch = 0.72 + Math.sin(ratio * Math.PI * 2.4 + t * ribbon.speed * 3.2 + index) * 0.18;
+          const offset = thickness * pinch;
+          const skew = offset * fold * (ratio - 0.5);
+          topPoints.push({ x, y: y - offset * 0.55 + skew });
+          bottomPoints.push({ x, y: y + offset * 0.55 + skew });
+        }
+
+        ctx.beginPath();
+        ctx.moveTo(topPoints[0].x, topPoints[0].y);
+        for (let i = 1; i < topPoints.length; i++) {
+          const p = topPoints[i];
+          const prev = topPoints[i - 1];
+          const mx = (prev.x + p.x) / 2;
+          const my = (prev.y + p.y) / 2;
+          ctx.quadraticCurveTo(prev.x, prev.y, mx, my);
+        }
+        ctx.lineTo(topPoints[topPoints.length - 1].x, topPoints[topPoints.length - 1].y);
+
+        for (let i = bottomPoints.length - 1; i > 0; i--) {
+          const p = bottomPoints[i];
+          const prev = bottomPoints[i - 1];
+          const mx = (prev.x + p.x) / 2;
+          const my = (prev.y + p.y) / 2;
+          ctx.quadraticCurveTo(p.x, p.y, mx, my);
+        }
+        ctx.lineTo(bottomPoints[0].x, bottomPoints[0].y);
+        ctx.closePath();
+
+        const gradX = width * (0.2 + state.pointerX * 0.6);
+        const grad = ctx.createLinearGradient(gradX - width * 0.35, height * 0.1, gradX + width * 0.35, height * 0.8);
+        const hueShift = (state.pointerX - 0.5) * 35;
+        const hue = ribbon.hue + hueShift;
+        grad.addColorStop(0, `hsla(${hue - 18}, 90%, 68%, 0)`);
+        grad.addColorStop(0.22, `hsla(${hue}, 95%, 68%, ${ribbon.alpha * 0.55})`);
+        grad.addColorStop(0.5, `hsla(${hue + 10}, 95%, 72%, ${ribbon.alpha})`);
+        grad.addColorStop(0.78, `hsla(${hue + 28}, 90%, 64%, ${ribbon.alpha * 0.45})`);
+        grad.addColorStop(1, `hsla(${hue + 45}, 90%, 60%, 0)`);
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        ctx.fillStyle = grad;
+        ctx.shadowColor = `hsla(${hue + 10}, 100%, 70%, ${ribbon.alpha * 0.9})`;
+        ctx.shadowBlur = 28;
+        ctx.fill();
+
+        // A brighter core line gives the aurora some "kinetic" definition.
+        ctx.shadowBlur = 0;
+        ctx.globalAlpha = ribbon.alpha * 0.8;
+        ctx.strokeStyle = `hsla(${hue + 20}, 100%, 82%, ${ribbon.alpha * 0.55})`;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        for (let i = 0; i < topPoints.length; i++) {
+          const tPoint = topPoints[i];
+          const bPoint = bottomPoints[i];
+          const x = (tPoint.x + bPoint.x) / 2;
+          const y = (tPoint.y + bPoint.y) / 2;
+          if (i === 0) ctx.moveTo(x, y);
+          else {
+            const prevT = topPoints[i - 1];
+            const prevB = bottomPoints[i - 1];
+            const px = (prevT.x + prevB.x) / 2;
+            const py = (prevT.y + prevB.y) / 2;
+            ctx.quadraticCurveTo(px, py, (px + x) / 2, (py + y) / 2);
+          }
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawBursts(width, height, dt) {
+        if (state.bursts.length === 0) return;
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        const next = [];
+
+        for (let i = 0; i < state.bursts.length; i++) {
+          const burst = state.bursts[i];
+          if (!prefersReducedMotion()) {
+            burst.life += dt;
+            const t = clamp(burst.life / burst.maxLife, 0, 1);
+            burst.radius = burst.maxRadius * (0.2 + t * 0.95);
+            burst.alpha = (1 - t) * 0.8;
+          } else {
+            burst.radius = burst.maxRadius * 0.55;
+            burst.alpha = 0.28;
+            burst.life = burst.maxLife;
+          }
+
+          const x = burst.x * width;
+          const y = burst.y * height;
+          const radius = Math.max(20, burst.radius);
+          const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
+          gradient.addColorStop(0, `hsla(${burst.hue + 20}, 100%, 88%, ${burst.alpha})`);
+          gradient.addColorStop(0.25, `hsla(${burst.hue}, 100%, 68%, ${burst.alpha * 0.75})`);
+          gradient.addColorStop(0.6, `hsla(${burst.hue - 20}, 100%, 58%, ${burst.alpha * 0.22})`);
+          gradient.addColorStop(1, `hsla(${burst.hue - 20}, 100%, 58%, 0)`);
+          ctx.fillStyle = gradient;
+          ctx.beginPath();
+          ctx.arc(x, y, radius, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Small spark ring
+          ctx.strokeStyle = `hsla(${burst.hue + 30}, 100%, 85%, ${burst.alpha * 0.35})`;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(x, y, radius * 0.55, 0, Math.PI * 2);
+          ctx.stroke();
+
+          if (prefersReducedMotion() || burst.life < burst.maxLife) {
+            next.push(burst);
+          }
+        }
+
+        state.bursts = next;
+        ctx.restore();
+      }
+      function render(timestamp, force) {
+        const width = window.innerWidth;
+        const height = window.innerHeight;
+        if (width <= 0 || height <= 0) return;
+
+        const dt = state.lastFrame ? Math.min(48, timestamp - state.lastFrame) : 16;
+        state.lastFrame = timestamp;
+
+        if (!prefersReducedMotion()) {
+          // Ease pointer for smooth steering.
+          state.pointerX += (state.targetX - state.pointerX) * 0.045;
+          state.pointerY += (state.targetY - state.pointerY) * 0.045;
+          state.time += dt;
+        } else {
+          // In reduced-motion mode, apply position directly (no animated easing).
+          state.pointerX = state.targetX;
+          state.pointerY = state.targetY;
+        }
+
+        drawBackground(width, height, state.time);
+
+        for (let i = 0; i < ribbons.length; i++) {
+          drawRibbon(ribbons[i], width, height, state.time, i);
+        }
+
+        drawBursts(width, height, dt);
+
+        // Soft top vignette for text legibility
+        const vignette = ctx.createLinearGradient(0, 0, 0, height * 0.35);
+        vignette.addColorStop(0, 'rgba(2, 8, 18, 0.28)');
+        vignette.addColorStop(1, 'rgba(2, 8, 18, 0)');
+        ctx.fillStyle = vignette;
+        ctx.fillRect(0, 0, width, height * 0.35);
+
+        if (!prefersReducedMotion() && (state.animating || force)) {
+          state.raf = window.requestAnimationFrame((t) => render(t, false));
+        } else {
+          state.animating = false;
+        }
+      }
+
+      function startAnimation() {
+        window.cancelAnimationFrame(state.raf);
+        state.lastFrame = 0;
+        if (prefersReducedMotion()) {
+          state.animating = false;
+          render(performance.now(), true);
+          return;
+        }
+        state.animating = true;
+        state.raf = window.requestAnimationFrame((t) => render(t, false));
+      }
+
+      function onPointerMove(event) {
+        setPointer(event.clientX, event.clientY);
+        if (prefersReducedMotion()) {
+          render(performance.now(), true);
+        }
+      }
+
+      function onPointerDown(event) {
+        setPointer(event.clientX, event.clientY);
+        addBurst(event.clientX, event.clientY);
+        if (prefersReducedMotion()) {
+          render(performance.now(), true);
+        }
+      }
+
+      function onKeyDown(event) {
+        // Small accessibility nicety: space/enter triggers a burst at pointer location.
+        if (event.key === ' ' || event.key === 'Enter') {
+          const x = state.targetX * window.innerWidth;
+          const y = state.targetY * window.innerHeight;
+          addBurst(x, y);
+          event.preventDefault();
+        }
+      }
+
+      window.addEventListener('resize', resize, { passive: true });
+      window.addEventListener('pointermove', onPointerMove, { passive: true });
+      window.addEventListener('pointerdown', onPointerDown, { passive: true });
+      window.addEventListener('keydown', onKeyDown);
+
+      // Keep in sync if OS preference changes.
+      const onMotionChange = (event) => {
+        reducedMotion = event && typeof event.matches === 'boolean'
+          ? event.matches
+          : motionQuery.matches;
+        updateBadge(reducedMotion);
+        startAnimation();
+      };
+      if (typeof motionQuery.addEventListener === 'function') {
+        motionQuery.addEventListener('change', onMotionChange);
+      } else if (typeof motionQuery.addListener === 'function') {
+        motionQuery.addListener(onMotionChange);
+      }
+
+      // Initial render.
+      state.targetX = 0.52;
+      state.targetY = 0.42;
+      state.pointerX = state.targetX;
+      state.pointerY = state.targetY;
+      updateBadge();
+      resize();
+      startAnimation();
+    })();
+  </script>
+</body>
+</html>
