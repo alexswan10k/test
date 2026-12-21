@@ -1,0 +1,103 @@
+PASS loads with a level-0 puzzle :: (1, 4, 0)
+PASS left blocks: 1-4 blocks, 1-3 pips each, sum to total :: ([2, 1, 1], 4)
+PASS inventory: solution blocks + 1-2 decoys, all 1-3 pips :: ([1, 2, 2], [2, 2], [1])
+PASS initial puzzle solvable with offered inventory :: ([1, 2, 2], 4, [1, 2])
+PASS silent before first tap: no speech :: 0
+PASS no AudioContext before first tap :: (0, False, False)
+PASS initial tilt: left down (negative rotate, proportional clamped) :: rotate(-8deg)
+PASS dot meters: left shows total dots, right shows one empty placeholder :: (4, 0, 1)
+PASS prompt pictures: one per left block plus = and ? :: (3, 1, 1)
+PASS no numerals in visible text :: 'Balance Scale\n=\n?\nMake both sides equal!\n?\n+\n+\n+\nCLEAR'
+FAIL 1024x768 nothing clipped / no overflow :: ([], ['beamWrap', 'beamSvg'], 1024, 768)
+PASS 1024x768 trays inside stage (initial tilt) :: []
+PASS 1024x768 min touch target >= 60px :: (68, [], 11)
+PASS testable puzzle available (non-balancing subset exists) :: (4, [1, 2, 2], 'reloads=0')
+PASS prompt button narrates the clue :: New one! Left side has four dots. Tap blocks below to make both sides equal!
+PASS station title narrates the game + state :: Balance Scale! Left tray has four dots. Right tray is empty. Tap a block below!
+PASS big speaker button replays the clue :: New one! Left side has four dots. Tap blocks below to make both sides equal!
+PASS scale stage narrates both sides :: Left tray has four dots. Right tray is empty. Tap a block below!
+PASS left tray narrates its dot breakdown :: Left tray has four dots in all: two and one and one.
+PASS empty right tray narrates an invitation :: Right tray is empty! Tap a block below to put it here.
+PASS shelf background narrates the state + instruction :: Left tray has four dots. Right tray is empty. Tap a block below! Tap a block to put it on the right tray.
+PASS CLEAR on an empty tray narrates 'already empty' :: Right tray is already empty! Left side is heavier!
+PASS narrating never changes the puzzle or tray
+PASS AudioContext created lazily on the first tap, exactly once :: (1, True)
+PASS sound button: first tap speaks 'Sound off!' then mutes :: ('Sound off!', True, 'true')
+PASS sound button icon changes when muted
+FAIL sound button: second tap speaks 'Sound on!' and unmutes :: ('Sound on!', False, 'false')
+PASS left block tap (sloppy, SVG leaf) narrates colour/shape/pips + left total :: Green star, two dots! Left side has four dots.
+PASS left block tap removes nothing and adds nothing :: (3, [])
+PASS sloppy tap adds exactly one block to the right tray :: ([4], 1, 2)
+PASS add fires once and narrates pips, block count, and heavier side :: One dot! One block on the right. Left side is heavier!
+PASS tilt reduces in proportion to the difference :: ('rotate(-8deg)', 'rotate(-6deg)')
+PASS dot meters follow the right tray weight :: (4, 1)
+PASS sloppy tap on a placed block removes it and fires once :: ([], 3, 1)
+PASS remove narrates empty tray + heavier side and restores the tilt :: ('Right tray is empty! Left side is heavier!', 'rotate(-8deg)')
+PASS touch starting on one block and ending on another does not fire :: ([], 0)
+FAIL touchmove and gesturestart are preventDefault-ed (no scroll/bounce/zoom) :: {'touchmovePrevented': False, 'gesturePrevented': True}
+PASS add #1: placed 1, narrates 'one block' + heavier side :: ([1], 'One dot! One block on the right. Left side is heavier!')
+PASS add #2: placed 2, narrates 'two blocks' + heavier side :: ([1, 2], 'Two dots! Two blocks on the right. Left side is heavier!')
+PASS CLEAR (sloppy tap) empties the right tray and fires once :: ([], 0, 1)
+PASS CLEAR narrates 'All blocks away' + heavier side and resets the prompt :: ('All blocks away! Right tray is empty. Left side is heavier!', 'Make both sides equal!')
+PASS CLEAR restocks the shelf and levels the tilt back :: (3, 3, 'rotate(-8deg)')
+PASS puzzle solvable before the solve cycle :: ([1, 2, 2], 4, [1, 2])
+PASS solve add #1: not balanced yet, narrates 'one block' + heavier side :: (2, 'Two dots! One block on the right. Left side is heavier!', 'rotate(-4deg)')
+PASS last add reaches equal weight :: (4, 4, 4)
+PASS celebration state: balanced, busy, banner '=', 16 stars, completed + 1 :: (True, True, True, '=', 16, 1)
+PASS beam level at balance (rotate(0deg)) :: rotate(0deg)
+PASS both dot meters show the equal total :: (4, 4, 0)
+PASS happy narration + prompt at balance :: Perfect balance! Both sides are the same!
+PASS solve cycle completed
+PASS taps during celebration are guarded (no state change, praise re-spoken) :: ([5, 6], ['Perfect balance! Both sides are the same!', 'Perfect balance! Both sides are the same!'])
+PASS new puzzle auto-advances after celebration :: (1, 2, False, False)
+PASS new puzzle differs from the previous one (new key) :: ('4:1,1,2:2,2:1,2,2', '3:3:3:3,3')
+PASS new puzzle resets banner/stars/prompt and announces itself :: ('New one! Left side has three dots. Tap blocks below to make both sides equal!', ['New one! Left side has three dots. Tap blocks below to make both sides equal!'])
+PASS new puzzle is solvable with its offered inventory :: ([3, 3], 3)
+PASS new puzzle rendered: meters, pictures, shelf, tilt :: ('rotate(-6deg)', 3, 2)
+PASS second solve completes and advances (level still 0) :: (True, (3, 2, 0, 4))
+PASS third solve raises level to 1 and the new puzzle uses totals 4-7 :: (True, (4, 3, 1, 6))
+PASS five sloppy taps on the prompt each fire exactly once :: [1, 1, 1, 1, 1]
+PASS mouse click adds a block (desktop fallback) :: ([19], 1)
+PASS mouse click on the placed block removes it :: ([], 1)
+FAIL 800x600 nothing clipped / no overflow :: ([], ['beamWrap', 'beamSvg'], 800, 600)
+PASS 800x600 trays inside stage :: []
+PASS 800x600 min touch target >= 60px :: (62, [], 13)
+PASS 800x600 height class 'vp-short' :: vp-short
+FAIL 1024x600 nothing clipped / no overflow :: ([], ['beamWrap', 'beamSvg'], 1024, 600)
+PASS 1024x600 trays inside stage :: []
+PASS 1024x600 min touch target >= 60px :: (62, [], 13)
+PASS 1024x600 height class 'vp-short' :: vp-short
+FAIL 800x480 nothing clipped / no overflow :: ([], ['beamWrap', 'beamSvg'], 800, 480)
+PASS 800x480 trays inside stage :: []
+PASS 800x480 min touch target >= 60px :: (60, [], 13)
+PASS 800x480 height class 'vp-short vp-veryshort' :: vp-short vp-veryshort
+PASS 800x480 with blocks on right tray: blocks/trays stay inside stage :: []
+PASS 800x480 tilt is clamped to 7 degrees and proportional below that :: (6, 2, 'rotate(-7deg)')
+PASS 800x480 CLEAR empties the tray
+FAIL 960x540 nothing clipped / no overflow :: ([], ['beamWrap', 'beamSvg'], 960, 540)
+PASS 960x540 trays inside stage :: []
+PASS 960x540 min touch target >= 60px :: (60, [], 13)
+PASS 960x540 height class 'vp-short vp-veryshort' :: vp-short vp-veryshort
+FAIL 1280x800 nothing clipped / no overflow :: ([], ['beamWrap', 'beamSvg'], 1280, 800)
+PASS 1280x800 trays inside stage :: []
+PASS 1280x800 min touch target >= 60px :: (68, [], 13)
+PASS 1280x800 height class ''
+FAIL 1280x800 tilt cap is 9 degrees :: rotate(-7deg)
+PASS iPad UA: silent load with a puzzle, no AudioContext yet :: (1, 0, 0)
+PASS iPad UA: app height reserves 144px for Safari bars (768 -> 624) :: (624, 624, 'vp-short')
+FAIL iPad UA: all controls fit inside the reserved 624px, no overflow :: ([], ['beamWrap', 'beamSvg'])
+PASS iPad UA: trays inside stage, min touch target >= 60px :: ([], 62, [])
+PASS iPad UA: touch tap works, audio unlocks, and app height stays 624 :: ([3], True, 1, 624)
+PASS zero console/page errors across all pages :: []
+console warnings (count): 0
+RESULT: 81/91 passed
+FAILED: 1024x768 nothing clipped / no overflow :: ([], ['beamWrap', 'beamSvg'], 1024, 768)
+FAILED: sound button: second tap speaks 'Sound on!' and unmutes :: ('Sound on!', False, 'false')
+FAILED: touchmove and gesturestart are preventDefault-ed (no scroll/bounce/zoom) :: {'touchmovePrevented': False, 'gesturePrevented': True}
+FAILED: 800x600 nothing clipped / no overflow :: ([], ['beamWrap', 'beamSvg'], 800, 600)
+FAILED: 1024x600 nothing clipped / no overflow :: ([], ['beamWrap', 'beamSvg'], 1024, 600)
+FAILED: 800x480 nothing clipped / no overflow :: ([], ['beamWrap', 'beamSvg'], 800, 480)
+FAILED: 960x540 nothing clipped / no overflow :: ([], ['beamWrap', 'beamSvg'], 960, 540)
+FAILED: 1280x800 nothing clipped / no overflow :: ([], ['beamWrap', 'beamSvg'], 1280, 800)
+FAILED: 1280x800 tilt cap is 9 degrees :: rotate(-7deg)
+FAILED: iPad UA: all controls fit inside the reserved 624px, no overflow :: ([], ['beamWrap', 'beamSvg'])

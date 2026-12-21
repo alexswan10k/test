@@ -1,0 +1,1155 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Balance Scale — Make Both Sides Equal</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='30' cy='38' r='20' fill='%23ef476f'/%3E%3Ccircle cx='70' cy='38' r='20' fill='%2338bdf8'/%3E%3Crect x='44' y='44' width='12' height='34' fill='%238a5a33'/%3E%3C/svg%3E" />
+    <style>
+      /* Balance Scale — iOS 10 / Safari 10 safe. Margin spacing only (no
+         flex gap), no grid, no CSS variables, absolute trays, 2016 CSS. */
+      *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      html, body {
+        margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+        -webkit-user-select: none; user-select: none;
+        -webkit-text-size-adjust: 100%;
+        font-family: "Hiragino Maru Gothic ProN", "Trebuchet MS", system-ui, -apple-system, sans-serif;
+        color: #1e293b; background: #bfe6ff;
+      }
+      button { font: inherit; color: inherit; border: none; background: none; padding: 0; cursor: pointer; }
+      button:focus, [data-narrate]:focus { outline: 4px solid #0f172a; outline-offset: 2px; }
+      button *, [data-narrate] button * { pointer-events: none; }
+      svg { display: block; }
+      [hidden] { display: none !important; }
+
+      #app {
+        position: relative; width: 100%; height: 100%;
+        overflow: hidden; display: flex; flex-direction: column;
+        padding: 8px 12px 10px;
+        background: linear-gradient(180deg, #aee3ff 0%, #e8f9ff 52%, #dcf7e8 100%);
+      }
+
+      /* ---------- top bar ---------- */
+      #topbar { flex: 0 0 auto; display: flex; align-items: center; }
+      #topbar > * + * { margin-left: 8px; }
+      .icon-btn {
+        width: 68px; height: 68px; min-width: 68px; min-height: 68px; flex: 0 0 auto;
+        border-radius: 50%; background: #ffb703; border: 4px solid #ffffff;
+        display: flex; align-items: center; justify-content: center;
+        box-shadow: 0 4px 0 rgba(30,41,59,.25);
+      }
+      .icon-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(30,41,59,.25); }
+      .icon-btn svg { width: 38px; height: 38px; }
+      #soundBtn[aria-pressed="true"] { background: #cbd5e1; }
+      .station-title {
+        flex: 1 1 auto; min-width: 0; min-height: 68px;
+        display: flex; align-items: center; justify-content: center;
+        background: rgba(255,255,255,.95); border: 3px solid #7dd3fc; border-radius: 999px;
+        font-size: 25px; font-weight: 900; white-space: nowrap; overflow: hidden; padding: 4px 14px;
+      }
+      .station-title svg { width: 44px; height: 34px; margin-right: 8px; flex: 0 0 auto; }
+      .station-title .title-text { overflow: hidden; text-overflow: ellipsis; }
+
+      /* ---------- prompt (a real button: tap re-narrates) ---------- */
+      .screen-gap { margin-top: 8px; }
+      .prompt-btn {
+        flex: 0 0 auto; min-height: 76px; width: 100%;
+        display: flex; align-items: center; text-align: left;
+        background: rgba(255,255,255,.97); border: 4px solid #38bdf8; border-radius: 22px;
+        padding: 6px 14px; box-shadow: 0 4px 10px rgba(15,23,42,.12);
+      }
+      .prompt-pics { flex: 0 0 auto; display: flex; align-items: center; margin-right: 12px; }
+      .prompt-pics > * + * { margin-left: 4px; }
+      .prompt-pics svg { width: 40px; height: 40px; }
+      .prompt-eq { font-size: 34px; font-weight: 900; color: #16a34a; }
+      .prompt-q {
+        width: 44px; height: 44px; border-radius: 50%; flex: 0 0 auto;
+        border: 4px dashed #0284c7; background: #e0f2fe; color: #0284c7;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 30px; font-weight: 900; line-height: 1;
+      }
+      .prompt-text { flex: 1 1 auto; min-width: 0; font-size: 26px; font-weight: 900; line-height: 1.15; }
+      .prompt-speaker { flex: 0 0 auto; margin-left: 8px; width: 36px; height: 36px; }
+      .prompt-speaker svg { width: 100%; height: 100%; }
+
+      /* ---------- scale stage ---------- */
+      #scaleStage {
+        flex: 1 1 auto; min-height: 175px; position: relative; overflow: hidden;
+        background: linear-gradient(180deg, rgba(255,255,255,.55), rgba(220,247,232,.75));
+        border: 4px solid #7dd3fc; border-radius: 24px;
+      }
+      #beamWrap {
+        position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+        -webkit-transform-origin: 50% 37.5%;
+        transform-origin: 50% 37.5%;
+        -webkit-transition: -webkit-transform .55s ease;
+        transition: transform .55s ease;
+      }
+      #beamSvg, #fulcrumSvg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+      .tray {
+        position: absolute; top: 41%; height: 23%;
+        display: flex; flex-wrap: wrap; align-items: flex-end; align-content: flex-end;
+        justify-content: center;
+        border-radius: 20px;
+      }
+      /* 2%..34% and 66%..98%: centres line up with the hangers at 18% / 82%
+         and the tilted corners stay inside the stage at every size. */
+      #leftTray { left: 2%; width: 32%; }
+      #rightTray { left: 66%; width: 32%; border: 3px dashed rgba(2,132,199,.45); background: rgba(255,255,255,.22); }
+      #rightTray.full { border-style: solid; border-color: rgba(2,132,199,.7); }
+      .tray-empty {
+        width: 58px; height: 58px; margin-bottom: 6px; border-radius: 50%;
+        border: 4px dashed #0284c7; background: rgba(224,242,254,.85); color: #0284c7;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 38px; font-weight: 900; line-height: 1; pointer-events: none;
+      }
+
+      /* ---------- dot meters (unit dots under each tray) ---------- */
+      .meter {
+        position: absolute; bottom: 8px; width: 32%; min-height: 24px;
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+        pointer-events: none;
+      }
+      #leftMeter { left: 2%; }
+      #rightMeter { left: 66%; }
+      .meter i {
+        display: block; width: 18px; height: 18px; border-radius: 50%; margin: 2px;
+      }
+      #leftMeter i { background: #1d4ed8; border: 2px solid #ffffff; }
+      #rightMeter i { background: #16a34a; border: 2px solid #ffffff; }
+      .meter .meter-none {
+        width: 16px; height: 16px; border-radius: 50%; margin: 2px;
+        border: 3px dashed #94a3b8; background: rgba(255,255,255,.6);
+      }
+
+      /* ---------- equal banner + celebration ---------- */
+      .equal-banner {
+        position: absolute; left: 50%; top: 8px; margin-left: -58px; z-index: 9;
+        width: 116px; height: 84px; border-radius: 24px;
+        background: #fef9c3; border: 5px solid #16a34a;
+        display: none; align-items: center; justify-content: center;
+        pointer-events: none;
+      }
+      .equal-banner.show { display: flex; }
+      .equal-sign {
+        width: 70px; height: 70px; border-radius: 50%; background: #22c55e; color: #ffffff;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 54px; font-weight: 900; line-height: 1; flex: 0 0 auto;
+      }
+      #burstLayer { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; z-index: 8; overflow: hidden; }
+      .burst-star { position: absolute; line-height: 1; animation: burstfall 1.5s ease-out forwards; -webkit-animation: burstfall 1.5s ease-out forwards; }
+      @keyframes burstfall { 0% { transform: translateY(0) rotate(0deg); opacity: 1; } 100% { transform: translateY(150px) rotate(300deg); opacity: .15; } }
+      @-webkit-keyframes burstfall { 0% { -webkit-transform: translateY(0) rotate(0deg); opacity: 1; } 100% { -webkit-transform: translateY(150px) rotate(300deg); opacity: .15; } }
+
+      /* ---------- inventory shelf + clear ---------- */
+      #bottomRow { flex: 0 0 auto; display: flex; align-items: stretch; }
+      #shelf {
+        flex: 1 1 auto; min-width: 0; min-height: 96px;
+        display: flex; align-items: center; justify-content: flex-start;
+        background: rgba(255,255,255,.9); border: 4px solid #fdba74; border-radius: 22px;
+        padding: 8px 10px;
+      }
+      #shelfInner { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; width: 100%; }
+      .shelf-hint {
+        font-size: 22px; font-weight: 900; color: #9a3412; text-align: center; padding: 6px;
+        pointer-events: none;
+      }
+      #clearBtn {
+        flex: 0 0 auto; width: 132px; min-height: 96px; margin-left: 10px;
+        border-radius: 22px; background: #ef476f; border: 5px solid #be185d;
+        box-shadow: 0 5px 0 rgba(190,24,93,.45); color: #ffffff;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        padding: 6px 4px;
+      }
+      #clearBtn:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(190,24,93,.45); }
+      #clearBtn svg { width: 46px; height: 46px; }
+      #clearBtn .clear-word { font-size: 19px; font-weight: 900; letter-spacing: 2px; margin-top: 2px; }
+
+      /* ---------- blocks ---------- */
+      .block-btn {
+        position: relative; flex: 0 0 auto;
+        display: flex; align-items: center; justify-content: center;
+        background: rgba(255,255,255,.6); border: 3px solid rgba(255,255,255,.95);
+        border-radius: 18px; box-shadow: 0 3px 8px rgba(15,23,42,.18);
+      }
+      .block-btn:active { transform: translateY(2px); }
+      .block-btn svg { width: 100%; height: 100%; }
+      .tray .block-btn { width: 66px; height: 66px; min-width: 64px; min-height: 64px; margin: 3px; }
+      .tray .block-btn svg { width: 58px; height: 58px; }
+      #shelf .block-btn { width: 80px; height: 80px; min-width: 80px; min-height: 80px; margin: 4px 5px; }
+      #shelf .block-btn svg { width: 70px; height: 70px; }
+      .badge {
+        position: absolute; top: -8px; right: -8px; width: 26px; height: 26px;
+        border-radius: 50%; color: #ffffff; font-size: 19px; font-weight: 900; line-height: 26px;
+        text-align: center; border: 3px solid #ffffff; pointer-events: none; z-index: 3;
+      }
+      .badge.add { background: #22c55e; }
+      .badge.remove { background: #ef476f; }
+
+      .wiggle { animation: wiggle .45s ease-in-out; -webkit-animation: wiggle .45s ease-in-out; }
+      @keyframes wiggle { 0%,100% { transform: rotate(0deg); } 20% { transform: rotate(-4deg) scale(1.05); } 45% { transform: rotate(4deg); } 70% { transform: rotate(-2deg); } }
+      @-webkit-keyframes wiggle { 0%,100% { -webkit-transform: rotate(0deg); } 20% { -webkit-transform: rotate(-4deg) scale(1.05); } 45% { -webkit-transform: rotate(4deg); } 70% { -webkit-transform: rotate(-2deg); } }
+
+      /* ---------- short visible heights (JS adds vp-short / vp-veryshort) ---------- */
+      html.vp-short .icon-btn { width: 62px; height: 62px; min-width: 62px; min-height: 62px; }
+      html.vp-short .icon-btn svg { width: 34px; height: 34px; }
+      html.vp-short .station-title { min-height: 62px; font-size: 22px; }
+      html.vp-short .prompt-btn { min-height: 66px; padding: 4px 12px; }
+      html.vp-short .prompt-text { font-size: 23px; }
+      html.vp-short .prompt-pics svg { width: 34px; height: 34px; }
+      html.vp-short .prompt-q { width: 38px; height: 38px; font-size: 26px; }
+      html.vp-short #shelf { min-height: 86px; }
+      html.vp-short #shelf .block-btn { width: 70px; height: 70px; min-width: 70px; min-height: 70px; }
+      html.vp-short #shelf .block-btn svg { width: 62px; height: 62px; }
+      html.vp-short #clearBtn { min-height: 86px; width: 120px; }
+      html.vp-short .tray .block-btn { width: 64px; height: 64px; min-width: 64px; min-height: 64px; }
+      html.vp-short .meter i { width: 16px; height: 16px; }
+
+      html.vp-veryshort .screen-gap { margin-top: 5px; }
+      html.vp-veryshort .icon-btn { width: 60px; height: 60px; min-width: 60px; min-height: 60px; }
+      html.vp-veryshort .station-title { min-height: 60px; font-size: 20px; }
+      html.vp-veryshort .prompt-btn { min-height: 60px; }
+      html.vp-veryshort .prompt-text { font-size: 20px; }
+      html.vp-veryshort .prompt-pics svg { width: 30px; height: 30px; }
+      html.vp-veryshort .prompt-q { width: 34px; height: 34px; font-size: 23px; }
+      html.vp-veryshort .prompt-eq { font-size: 28px; }
+      html.vp-veryshort #shelf { min-height: 80px; padding: 5px 8px; }
+      html.vp-veryshort #shelf .block-btn { width: 66px; height: 66px; min-width: 64px; min-height: 64px; margin: 3px 4px; }
+      html.vp-veryshort #shelf .block-btn svg { width: 58px; height: 58px; }
+      html.vp-veryshort #clearBtn { min-height: 80px; width: 108px; }
+      html.vp-veryshort #clearBtn svg { width: 36px; height: 36px; }
+      html.vp-veryshort .tray .block-btn { width: 60px; height: 60px; min-width: 60px; min-height: 60px; margin: 2px; }
+      html.vp-veryshort .tray .block-btn svg { width: 52px; height: 52px; }
+      html.vp-veryshort .meter i { width: 14px; height: 14px; margin: 1px; }
+      html.vp-veryshort .equal-banner { width: 96px; height: 72px; margin-left: -48px; }
+      html.vp-veryshort .equal-sign { width: 58px; height: 58px; font-size: 44px; }
+
+      /* small portrait phones: allow the shelf to wrap, no overflow */
+      @media (orientation: portrait) and (max-width: 640px) {
+        #bottomRow { flex-wrap: wrap; }
+        #shelf { flex: 1 1 100%; }
+        #clearBtn { flex: 1 1 100%; width: auto; margin-left: 0; margin-top: 6px; min-height: 64px; flex-direction: row; }
+        #clearBtn .clear-word { margin-left: 8px; margin-top: 0; }
+        #clearBtn svg { width: 34px; height: 34px; }
+        .prompt-text { font-size: 20px; }
+        .station-title { font-size: 19px; }
+        .station-title .title-text { display: none; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { animation: none !important; -webkit-animation: none !important; transition: none !important; -webkit-transition: none !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <header id="topbar">
+        <button id="speakerBtn" class="icon-btn" type="button" aria-label="Hear it again">
+          <svg viewBox="0 0 100 100" focusable="false" aria-hidden="true"><polygon points="14,38 34,38 58,18 58,82 34,62 14,62" fill="#1e293b"/><path d="M68 32 Q84 50 68 68" fill="none" stroke="#1e293b" stroke-width="8" stroke-linecap="round"/><path d="M80 20 Q102 50 80 80" fill="none" stroke="#1e293b" stroke-width="8" stroke-linecap="round"/></svg>
+        </button>
+        <button id="stationTitle" class="station-title" type="button" aria-label="Balance Scale. Tap to hear what to do.">
+          <svg viewBox="0 0 120 60" focusable="false" aria-hidden="true"><rect x="6" y="18" width="108" height="8" rx="4" fill="#8a5a33"/><polygon points="60,26 44,56 76,56" fill="#fb923c"/><circle cx="22" cy="36" r="11" fill="#ef476f"/><circle cx="98" cy="36" r="11" fill="#38bdf8"/></svg>
+          <span class="title-text">Balance Scale</span>
+        </button>
+        <button id="soundBtn" class="icon-btn" type="button" aria-label="Sound on or off" aria-pressed="false">
+          <svg viewBox="0 0 100 100" focusable="false" aria-hidden="true"><polygon points="14,38 34,38 58,18 58,82 34,62 14,62" fill="#1e293b"/><path d="M68 32 Q84 50 68 68" fill="none" stroke="#1e293b" stroke-width="8" stroke-linecap="round"/><circle cx="76" cy="74" r="19" fill="#22c55e" stroke="#ffffff" stroke-width="5"/><path d="M67 74 L73 80 L86 67" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </header>
+
+      <button id="promptBtn" class="prompt-btn screen-gap" type="button" aria-label="Tap to hear the clue again">
+        <span class="prompt-pics" id="promptPics" aria-hidden="true"></span>
+        <span class="prompt-text" id="promptText">Make both sides equal!</span>
+        <span class="prompt-speaker" aria-hidden="true"><svg viewBox="0 0 100 100" focusable="false"><polygon points="14,38 34,38 58,18 58,82 34,62 14,62" fill="#0369a1"/><path d="M68 32 Q84 50 68 68" fill="none" stroke="#0369a1" stroke-width="8" stroke-linecap="round"/></svg></span>
+      </button>
+
+      <div id="scaleStage" class="screen-gap" data-narrate="scale" role="button" tabindex="0" aria-label="Balance scale. Tap to hear how heavy each side is.">
+        <svg id="fulcrumSvg" viewBox="0 0 1000 320" preserveAspectRatio="none" focusable="false" aria-hidden="true">
+          <polygon points="500,118 408,302 592,302" fill="#fb923c" stroke="#c2410c" stroke-width="6" stroke-linejoin="round"/>
+          <ellipse cx="500" cy="306" rx="210" ry="12" fill="#8a5a33"/>
+        </svg>
+        <div id="beamWrap">
+          <svg id="beamSvg" viewBox="0 0 1000 320" preserveAspectRatio="none" focusable="false" aria-hidden="true">
+            <path d="M180 124 L180 196" stroke="#475569" stroke-width="6"/>
+            <path d="M820 124 L820 196" stroke="#475569" stroke-width="6"/>
+            <rect x="58" y="108" width="884" height="26" rx="13" fill="#8a5a33"/>
+            <rect x="58" y="108" width="884" height="10" rx="5" fill="#b07a45"/>
+            <path d="M28 202 Q180 234 332 202 L318 222 Q180 248 42 222 Z" fill="#38bdf8" stroke="#0369a1" stroke-width="5"/>
+            <path d="M668 202 Q820 234 972 202 L958 222 Q820 248 682 222 Z" fill="#4ade80" stroke="#15803d" stroke-width="5"/>
+            <circle cx="500" cy="121" r="21" fill="#ffd166" stroke="#92400e" stroke-width="5"/>
+            <circle cx="500" cy="121" r="7" fill="#92400e"/>
+            <circle cx="180" cy="121" r="10" fill="#ffd166" stroke="#92400e" stroke-width="4"/>
+            <circle cx="820" cy="121" r="10" fill="#ffd166" stroke="#92400e" stroke-width="4"/>
+          </svg>
+          <div id="leftTray" class="tray" data-narrate="left" role="button" tabindex="0" aria-label="Left tray. Tap to hear its dots."></div>
+          <div id="rightTray" class="tray" data-narrate="right" role="button" tabindex="0" aria-label="Right tray. Tap a block here to take it away."></div>
+        </div>
+        <div id="leftMeter" class="meter" aria-hidden="true"></div>
+        <div id="rightMeter" class="meter" aria-hidden="true"></div>
+        <div id="equalBanner" class="equal-banner" aria-hidden="true"><span class="equal-sign">=</span></div>
+        <div id="burstLayer" aria-hidden="true"></div>
+      </div>
+
+      <div id="bottomRow" class="screen-gap">
+        <div id="shelf" data-narrate="shelf" role="button" tabindex="0" aria-label="Block shelf. Tap a block to put it on the right tray.">
+          <div id="shelfInner"></div>
+        </div>
+        <button id="clearBtn" type="button" aria-label="Clear all blocks from the right tray">
+          <svg viewBox="0 0 100 100" focusable="false" aria-hidden="true"><path d="M24 24 L76 76 M76 24 L24 76" stroke="#ffffff" stroke-width="15" stroke-linecap="round" fill="none"/></svg>
+          <span class="clear-word">CLEAR</span>
+        </button>
+      </div>
+    </div>
+
+    <script>
+      "use strict";
+      /* Balance Scale — procedural puzzle generation (pure, ES5).
+         A puzzle: left blocks (1 to 3 pip dots each) totalling T, a solution
+         set of blocks totalling T, plus 1 or 2 decoy blocks. The inventory
+         is the shuffled solution plus decoys, so every puzzle is solvable
+         by construction. Exposed as window.BSGen for verification. */
+      (function (global) {
+        var ONES = ["zero", "one", "two", "three", "four", "five", "six", "seven",
+          "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen",
+          "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"];
+        var SHAPES = [
+          { id: "circle", word: "circle" },
+          { id: "square", word: "square" },
+          { id: "triangle", word: "triangle" },
+          { id: "star", word: "star" },
+          { id: "diamond", word: "diamond" },
+          { id: "heart", word: "heart" },
+          { id: "cat", word: "cat" },
+          { id: "fish", word: "fish" }
+        ];
+        var COLORS = [
+          { name: "red", hex: "#ef476f", dark: "#be185d" },
+          { name: "orange", hex: "#fb923c", dark: "#c2410c" },
+          { name: "yellow", hex: "#facc15", dark: "#a16207" },
+          { name: "green", hex: "#22c55e", dark: "#15803d" },
+          { name: "blue", hex: "#38bdf8", dark: "#0369a1" },
+          { name: "purple", hex: "#a78bfa", dark: "#6d28d9" },
+          { name: "teal", hex: "#2dd4bf", dark: "#0f766e" }
+        ];
+
+        function numberWord(n) {
+          if (n >= 0 && n < ONES.length) return ONES[n];
+          return String(n);
+        }
+        function randInt(rng, lo, hi) {
+          return lo + Math.floor(rng() * (hi - lo + 1));
+        }
+        function shuffle(rng, arr) {
+          var a = arr.slice(), i, j, tmp;
+          for (i = a.length - 1; i > 0; i--) {
+            j = Math.floor(rng() * (i + 1));
+            tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+          }
+          return a;
+        }
+        function sumArr(arr) {
+          var s = 0, i;
+          for (i = 0; i < arr.length; i++) s += arr[i];
+          return s;
+        }
+        function sortedKey(arr) {
+          return arr.slice().sort(function (a, b) { return a - b; }).join(",");
+        }
+        /* Random composition of total into parts of 1..3, part count in range. */
+        function partition(rng, total, minParts, maxParts) {
+          var fewest = Math.ceil(total / 3);
+          var most = Math.min(total, maxParts);
+          var lo = Math.max(fewest, minParts);
+          if (lo > most) lo = most;
+          var k = randInt(rng, lo, most);
+          var parts = [], i, remaining = total - k, guard = 0, idx;
+          for (i = 0; i < k; i++) parts.push(1);
+          while (remaining > 0 && guard < 200) {
+            guard++;
+            idx = randInt(rng, 0, k - 1);
+            if (parts[idx] < 3) { parts[idx]++; remaining--; }
+          }
+          return shuffle(rng, parts);
+        }
+        function pickSpec(rng, pips, used) {
+          var shape = null, color = null, key = "", tries = 0;
+          while (tries < 40) {
+            tries++;
+            shape = SHAPES[randInt(rng, 0, SHAPES.length - 1)];
+            color = COLORS[randInt(rng, 0, COLORS.length - 1)];
+            key = shape.id + ":" + color.name;
+            if (!used[key]) break;
+          }
+          used[key] = 1;
+          return {
+            pips: pips,
+            shape: shape.id,
+            shapeWord: shape.word,
+            color: color.name,
+            hex: color.hex,
+            dark: color.dark
+          };
+        }
+        function specsFor(rng, pipsList, used) {
+          var out = [], i;
+          for (i = 0; i < pipsList.length; i++) out.push(pickSpec(rng, pipsList[i], used));
+          return out;
+        }
+        function makeCandidate(rng, level) {
+          var total;
+          if (level <= 0) total = randInt(rng, 3, 5);
+          else if (level === 1) total = randInt(rng, 4, 7);
+          else total = randInt(rng, 6, 9);
+          var leftPips = partition(rng, total, total >= 4 ? 2 : 1, 4);
+          var solutionPips = partition(rng, total, 1, 4);
+          var tries = 0;
+          while (total > 3 && tries < 8 && sortedKey(solutionPips) === sortedKey(leftPips)) {
+            solutionPips = partition(rng, total, 1, 4);
+            tries++;
+          }
+          var decoys = [randInt(rng, 1, 3)];
+          if (rng() < 0.45) decoys.push(randInt(rng, 1, 3));
+          var inventoryPips = shuffle(rng, solutionPips.concat(decoys));
+          var used = {};
+          var left = specsFor(rng, leftPips, used);
+          var inventory = specsFor(rng, inventoryPips, used);
+          return {
+            total: total,
+            level: level,
+            left: left,
+            inventory: inventory,
+            leftPips: leftPips.slice(),
+            solutionPips: solutionPips.slice(),
+            decoyPips: decoys.slice(),
+            key: total + ":" + sortedKey(leftPips) + ":" + sortedKey(solutionPips) + ":" + sortedKey(inventoryPips)
+          };
+        }
+        function genPuzzle(rng, level, prevKey) {
+          var cand = makeCandidate(rng, level), tries = 0;
+          while (prevKey && cand.key === prevKey && tries < 12) {
+            cand = makeCandidate(rng, level);
+            tries++;
+          }
+          return cand;
+        }
+
+        global.BSGen = {
+          numberWord: numberWord,
+          randInt: randInt,
+          shuffle: shuffle,
+          sumArr: sumArr,
+          partition: partition,
+          genPuzzle: genPuzzle,
+          SHAPES: SHAPES,
+          COLORS: COLORS
+        };
+      })(window);
+    </script>
+
+    <script>
+      "use strict";
+      /* Balance Scale — ES5 only (iOS 10 / Safari 10.1 target).
+         Audio is created only after the first tap. Speech is guarded and the
+         game is fully playable silently by picture, tilt and dot meters. */
+      (function () {
+        var BSGen = window.BSGen;
+        function $(id) { return document.getElementById(id); }
+        function word(n) { return BSGen ? BSGen.numberWord(n) : String(n); }
+        function cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+
+        var prefersReduced = false;
+        try {
+          prefersReduced = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+        } catch (e) { prefersReduced = false; }
+
+        var PRAISES = [
+          "Equal! Balanced! Yay!",
+          "Same on both sides! Balanced!",
+          "Wow, equal! The scale is flat!",
+          "Perfect balance! Both sides are the same!"
+        ];
+        var ICON_SOUND_ON = '<svg viewBox="0 0 100 100" focusable="false" aria-hidden="true"><polygon points="14,38 34,38 58,18 58,82 34,62 14,62" fill="#1e293b"/><path d="M68 32 Q84 50 68 68" fill="none" stroke="#1e293b" stroke-width="8" stroke-linecap="round"/><circle cx="76" cy="74" r="19" fill="#22c55e" stroke="#ffffff" stroke-width="5"/><path d="M67 74 L73 80 L86 67" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        var ICON_MUTED = '<svg viewBox="0 0 100 100" focusable="false" aria-hidden="true"><polygon points="14,38 34,38 58,18 58,82 34,62 14,62" fill="#475569"/><path d="M68 34 L92 66 M92 34 L68 66" stroke="#475569" stroke-width="9" stroke-linecap="round" fill="none"/></svg>';
+        var STAR_POINTS = "50,8 61,38 93,38 67,57 77,89 50,70 23,89 33,57 7,38 39,38";
+        var HEART_PATH = "M50 88 C22 66 10 48 10 33 C10 17 22 8 34 8 C42 8 48 13 50 21 C52 13 58 8 66 8 C78 8 90 17 90 33 C90 48 78 66 50 88 Z";
+        var CAT_PATH = "M18 38 L14 10 L38 23 Q50 19 62 23 L86 10 L82 38 Q92 50 88 64 Q82 90 50 90 Q18 90 12 64 Q8 50 18 38 Z";
+        var FISH_PATH = "M12 52 Q26 22 56 24 Q80 26 88 52 L98 30 L98 74 L88 52 Q80 78 56 80 Q26 82 12 52 Z";
+        var PIP_POS = {
+          "1": [[50, 52]],
+          "2": [[36, 40], [64, 64]],
+          "3": [[38, 38], [62, 38], [50, 64]]
+        };
+        /* Animals get symmetric "face / spot" dots so they still count 1-3. */
+        var PIP_POS_ANIMAL = {
+          "1": [[50, 55]],
+          "2": [[39, 54], [61, 54]],
+          "3": [[38, 48], [62, 48], [50, 68]]
+        };
+
+        var state = {
+          gestured: false,
+          audioCreated: false,
+          muted: false,
+          busy: false,
+          balanced: false,
+          completed: 0,
+          level: 0,
+          puzzleSerial: 0,
+          prevKey: null,
+          prevPraiseIdx: -1,
+          puzzle: null,
+          leftBlocks: [],
+          inventoryBlocks: [],
+          placed: [],
+          leftWeight: 0,
+          rightWeight: 0,
+          promptSpeech: "",
+          lastSpeech: ""
+        };
+        var nextBlockId = 1;
+        var celebrateTimer = null;
+        window.__BS = { state: state, gen: BSGen, version: 1 };
+
+        /* ---------------- audio (after first tap only) ---------------- */
+        var actx = null, masterGain = null;
+        function initAudio() {
+          if (actx) return;
+          try {
+            var AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            actx = new AC();
+            masterGain = actx.createGain();
+            masterGain.gain.value = 0.5;
+            masterGain.connect(actx.destination);
+            state.audioCreated = true;
+          } catch (e) { actx = null; }
+        }
+        function unlockAudio() {
+          state.gestured = true;
+          initAudio();
+          if (actx && actx.state === "suspended") {
+            try { actx.resume(); } catch (e) {}
+          }
+        }
+        document.addEventListener("touchstart", unlockAudio, false);
+        document.addEventListener("mousedown", unlockAudio, false);
+
+        function tone(freqA, freqB, dur, type, vol, delay) {
+          if (!actx || state.muted) return;
+          try {
+            var t0 = actx.currentTime + (delay || 0);
+            var osc = actx.createOscillator(), g = actx.createGain();
+            osc.type = type || "sine";
+            osc.frequency.setValueAtTime(freqA, t0);
+            osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqB), t0 + dur);
+            g.gain.setValueAtTime(0.0001, t0);
+            g.gain.exponentialRampToValueAtTime(vol || 0.22, t0 + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+            osc.connect(g); g.connect(masterGain);
+            osc.start(t0); osc.stop(t0 + dur + 0.05);
+          } catch (e) {}
+        }
+        function sfxPop(pips) { tone(460 + (pips || 1) * 60, 720 + (pips || 1) * 60, 0.12, "sine", 0.2, 0); }
+        function sfxRemove() { tone(620, 330, 0.16, "triangle", 0.2, 0); }
+        function sfxClear() { tone(700, 260, 0.22, "triangle", 0.2, 0); }
+        function sfxChime() {
+          var f = [523, 659, 784, 1047], i;
+          for (i = 0; i < f.length; i++) tone(f[i], f[i], 0.24, "triangle", 0.22, i * 0.09);
+        }
+
+        /* ---------------- speech (guarded; silent play always works) ---------------- */
+        function cleanSpeech(t) {
+          if (!t) return "";
+          return String(t).replace(/\s+/g, " ").replace(/\s+([,.!?])/g, "$1").replace(/^\s+|\s+$/g, "");
+        }
+        function speak(text) {
+          text = cleanSpeech(text);
+          if (!text) return false;
+          state.lastSpeech = text;
+          if (state.muted) return false;
+          if (!state.gestured && !state.audioCreated) return false;
+          if (!("speechSynthesis" in window)) return false;
+          try {
+            window.speechSynthesis.cancel();
+            var u = new SpeechSynthesisUtterance(text);
+            u.rate = 0.94; u.pitch = 1.12;
+            try { u.lang = "en-US"; } catch (e1) {}
+            var voices = [], v = null, i;
+            try {
+              if (window.speechSynthesis.getVoices) voices = window.speechSynthesis.getVoices() || [];
+            } catch (e2) { voices = []; }
+            for (i = 0; i < voices.length; i++) {
+              if (/^en/i.test(voices[i].lang || "") && /female|zira|samantha|google us/i.test(voices[i].name || "")) { v = voices[i]; break; }
+            }
+            if (!v) {
+              for (i = 0; i < voices.length; i++) {
+                if (/^en/i.test(voices[i].lang || "")) { v = voices[i]; break; }
+              }
+            }
+            if (v) u.voice = v;
+            window.speechSynthesis.speak(u);
+            return true;
+          } catch (e) { return false; }
+        }
+
+        /* ---------------- small helpers ---------------- */
+        function clearEl(el) { while (el && el.firstChild) el.removeChild(el.firstChild); }
+        function wiggle(el) {
+          if (!el || prefersReduced) return;
+          el.classList.remove("wiggle");
+          void el.offsetWidth;
+          el.classList.add("wiggle");
+          window.setTimeout(function () { el.classList.remove("wiggle"); }, 500);
+        }
+        function shapeSVG(block) {
+          var fill = block.hex, dark = block.dark, body = "";
+          if (block.shape === "circle") {
+            body = '<circle cx="50" cy="52" r="38" fill="' + fill + '" stroke="' + dark + '" stroke-width="4"/>';
+          } else if (block.shape === "square") {
+            body = '<rect x="15" y="17" width="70" height="70" rx="14" fill="' + fill + '" stroke="' + dark + '" stroke-width="4"/>';
+          } else if (block.shape === "triangle") {
+            body = '<polygon points="50,12 90,84 10,84" fill="' + fill + '" stroke="' + dark + '" stroke-width="4" stroke-linejoin="round"/>';
+          } else if (block.shape === "diamond") {
+            body = '<polygon points="50,8 90,50 50,92 10,50" fill="' + fill + '" stroke="' + dark + '" stroke-width="4" stroke-linejoin="round"/>';
+          } else if (block.shape === "heart") {
+            body = '<path d="' + HEART_PATH + '" fill="' + fill + '" stroke="' + dark + '" stroke-width="4" stroke-linejoin="round"/>';
+          } else if (block.shape === "cat") {
+            body = '<path d="' + CAT_PATH + '" fill="' + fill + '" stroke="' + dark + '" stroke-width="4" stroke-linejoin="round"/>';
+          } else if (block.shape === "fish") {
+            body = '<path d="' + FISH_PATH + '" fill="' + fill + '" stroke="' + dark + '" stroke-width="4" stroke-linejoin="round"/>';
+          } else {
+            body = '<polygon points="' + STAR_POINTS + '" fill="' + fill + '" stroke="' + dark + '" stroke-width="4" stroke-linejoin="round"/>';
+          }
+          var isAnimal = block.shape === "cat" || block.shape === "fish";
+          var pos = (isAnimal ? PIP_POS_ANIMAL : PIP_POS)[String(block.pips)] || PIP_POS["1"], pips = "", i;
+          for (i = 0; i < pos.length; i++) {
+            pips += '<circle cx="' + pos[i][0] + '" cy="' + pos[i][1] + '" r="7.5" fill="#ffffff" stroke="rgba(15,23,42,.55)" stroke-width="2.5"/>';
+          }
+          return '<svg viewBox="0 0 100 100" focusable="false" aria-hidden="true">' + body + pips + '</svg>';
+        }
+        function specToBlock(spec) {
+          return {
+            id: nextBlockId++,
+            pips: spec.pips,
+            shape: spec.shape,
+            shapeWord: spec.shapeWord,
+            color: spec.color,
+            hex: spec.hex,
+            dark: spec.dark
+          };
+        }
+        function isPlaced(block) {
+          var i;
+          for (i = 0; i < state.placed.length; i++) if (state.placed[i].id === block.id) return true;
+          return false;
+        }
+        function availableCount() {
+          var n = 0, i;
+          for (i = 0; i < state.inventoryBlocks.length; i++) if (!isPlaced(state.inventoryBlocks[i])) n++;
+          return n;
+        }
+        function computeRightWeight() {
+          var s = 0, i;
+          for (i = 0; i < state.placed.length; i++) s += state.placed[i].pips;
+          return s;
+        }
+        function setPrompt(text, speech) {
+          $("promptText").textContent = text;
+          state.promptSpeech = speech;
+        }
+
+        /* ---------------- rendering ---------------- */
+        function renderPromptPics() {
+          var wrap = $("promptPics");
+          clearEl(wrap);
+          var i, holder;
+          for (i = 0; i < state.leftBlocks.length; i++) {
+            holder = document.createElement("span");
+            holder.innerHTML = shapeSVG(state.leftBlocks[i]);
+            wrap.appendChild(holder);
+          }
+          var eq = document.createElement("span");
+          eq.className = "prompt-eq";
+          eq.textContent = "=";
+          wrap.appendChild(eq);
+          var q = document.createElement("span");
+          q.className = "prompt-q";
+          q.textContent = "?";
+          wrap.appendChild(q);
+        }
+        function renderMeter(el, count) {
+          clearEl(el);
+          var i, d;
+          if (count <= 0) {
+            d = document.createElement("i");
+            d.className = "meter-none";
+            el.appendChild(d);
+            return;
+          }
+          for (i = 0; i < count; i++) {
+            d = document.createElement("i");
+            el.appendChild(d);
+          }
+        }
+        function makeBlockButton(block, kind) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "block-btn";
+          btn.setAttribute("data-block-id", String(block.id));
+          btn.setAttribute("data-pips", String(block.pips));
+          var badge = document.createElement("span");
+          if (kind === "inventory") {
+            badge.className = "badge add";
+            badge.textContent = "+";
+            btn.setAttribute("aria-label", cap(block.color) + " " + block.shapeWord + ", " + word(block.pips) + (block.pips === 1 ? " dot" : " dots") + ". Tap to put it on the right tray.");
+          } else if (kind === "placed") {
+            badge.className = "badge remove";
+            badge.textContent = "×";
+            btn.setAttribute("aria-label", cap(block.color) + " " + block.shapeWord + ", " + word(block.pips) + (block.pips === 1 ? " dot" : " dots") + ". Tap to take it away.");
+          } else {
+            btn.setAttribute("aria-label", "Left tray block. " + cap(block.color) + " " + block.shapeWord + ", " + word(block.pips) + (block.pips === 1 ? " dot" : " dots") + ".");
+          }
+          btn.innerHTML = shapeSVG(block);
+          if (kind === "inventory" || kind === "placed") btn.appendChild(badge);
+          btn.addEventListener("click", function () { onBlockTap(block, kind, btn); }, false);
+          return btn;
+        }
+        function renderLeft() {
+          var tray = $("leftTray");
+          clearEl(tray);
+          var i;
+          for (i = 0; i < state.leftBlocks.length; i++) tray.appendChild(makeBlockButton(state.leftBlocks[i], "left"));
+        }
+        function renderRight() {
+          var tray = $("rightTray");
+          clearEl(tray);
+          var i;
+          for (i = 0; i < state.placed.length; i++) tray.appendChild(makeBlockButton(state.placed[i], "placed"));
+          if (state.placed.length === 0) {
+            var hint = document.createElement("div");
+            hint.className = "tray-empty";
+            hint.textContent = "?";
+            tray.appendChild(hint);
+          }
+          if (state.placed.length > 0) tray.classList.add("full"); else tray.classList.remove("full");
+        }
+        function renderShelf() {
+          var inner = $("shelfInner");
+          clearEl(inner);
+          var available = [], i;
+          for (i = 0; i < state.inventoryBlocks.length; i++) {
+            if (!isPlaced(state.inventoryBlocks[i])) available.push(state.inventoryBlocks[i]);
+          }
+          if (available.length === 0) {
+            var hint = document.createElement("div");
+            hint.className = "shelf-hint";
+            hint.textContent = "All blocks are on the scale!";
+            inner.appendChild(hint);
+            return;
+          }
+          for (i = 0; i < available.length; i++) inner.appendChild(makeBlockButton(available[i], "inventory"));
+        }
+        function updateTilt() {
+          state.rightWeight = computeRightWeight();
+          var diff = state.leftWeight - state.rightWeight;
+          var app = $("app");
+          var appH = (app && app.offsetHeight) || window.innerHeight || 768;
+          var maxAngle = appH <= 560 ? 7 : 9;
+          var angle = diff * -2;
+          if (angle > maxAngle) angle = maxAngle;
+          if (angle < -maxAngle) angle = -maxAngle;
+          var beam = $("beamWrap");
+          beam.style.webkitTransform = "rotate(" + angle + "deg)";
+          beam.style.transform = "rotate(" + angle + "deg)";
+          renderMeter($("leftMeter"), state.leftWeight);
+          renderMeter($("rightMeter"), state.rightWeight);
+        }
+
+        /* ---------------- narration builders ---------------- */
+        function blocksWord(n) { return word(n) + (n === 1 ? " block" : " blocks"); }
+        function sideText() {
+          if (state.rightWeight === state.leftWeight) return "Both sides are the same.";
+          if (state.rightWeight < state.leftWeight) return "Left side is heavier!";
+          return "Right side is heavier!";
+        }
+        function stateSpeech() {
+          if (state.balanced) return state.promptSpeech;
+          if (state.placed.length === 0 && state.rightWeight === 0) {
+            return "Left tray has " + word(state.leftWeight) + " dots. Right tray is empty. Tap a block below!";
+          }
+          return "Left side has " + word(state.leftWeight) + " dots. Right side has " + word(state.rightWeight) +
+            " dots in " + blocksWord(state.placed.length) + ". " + sideText();
+        }
+        function leftSpeech() {
+          var parts = [], i;
+          for (i = 0; i < state.leftBlocks.length; i++) parts.push(word(state.leftBlocks[i].pips));
+          var list = parts.join(" and ");
+          return "Left tray has " + word(state.leftWeight) + " dots in all: " + list + ".";
+        }
+
+        /* ---------------- moves ---------------- */
+        function afterMove(kind, block) {
+          updateTilt();
+          renderRight();
+          renderShelf();
+          if (state.rightWeight === state.leftWeight && state.placed.length > 0) {
+            celebrate();
+            return;
+          }
+          var speech, text;
+          if (kind === "add") {
+            sfxPop(block.pips);
+            speech = cap(word(block.pips)) + (block.pips === 1 ? " dot! " : " dots! ") +
+              cap(blocksWord(state.placed.length)) + " on the right. " + sideText();
+            text = state.rightWeight > state.leftWeight ? "Too heavy on the right!" : "Right is lighter — keep going!";
+          } else if (kind === "remove") {
+            sfxRemove();
+            if (state.placed.length === 0) {
+              speech = "Right tray is empty! " + sideText();
+              text = "Right tray is empty!";
+            } else {
+              speech = cap(word(block.pips)) + (block.pips === 1 ? " dot away. " : " dots away. ") +
+                cap(blocksWord(state.placed.length)) + " on the right. " + sideText();
+              text = state.rightWeight > state.leftWeight ? "Too heavy on the right!" : "Right is lighter — keep going!";
+            }
+          } else {
+            sfxClear();
+            speech = "All blocks away! Right tray is empty. " + sideText();
+            text = "Make both sides equal!";
+          }
+          setPrompt(text, speech);
+          speak(speech);
+        }
+        function onBlockTap(block, kind, btn) {
+          unlockAudio();
+          if (state.busy) { speak(state.promptSpeech); return; }
+          if (kind === "left") {
+            sfxPop(block.pips);
+            wiggle(btn);
+            speak(cap(block.color) + " " + block.shapeWord + ", " + word(block.pips) +
+              (block.pips === 1 ? " dot! " : " dots! ") + "Left side has " + word(state.leftWeight) + " dots.");
+            return;
+          }
+          if (kind === "inventory") {
+            if (isPlaced(block)) return;
+            state.placed.push(block);
+            afterMove("add", block);
+            return;
+          }
+          /* placed: tap to take it away */
+          var i, found = -1;
+          for (i = 0; i < state.placed.length; i++) if (state.placed[i].id === block.id) found = i;
+          if (found < 0) return;
+          state.placed.splice(found, 1);
+          afterMove("remove", block);
+        }
+        function onClearTap() {
+          unlockAudio();
+          if (state.busy) { speak(state.promptSpeech); return; }
+          if (state.placed.length === 0) {
+            sfxPop(1);
+            wiggle($("rightTray"));
+            var msg = "Right tray is already empty! " + sideText();
+            setPrompt("Make both sides equal!", msg);
+            speak(msg);
+            return;
+          }
+          state.placed = [];
+          afterMove("clear", null);
+        }
+
+        /* ---------------- celebration + next puzzle ---------------- */
+        function spawnStars() {
+          var layer = $("burstLayer");
+          clearEl(layer);
+          if (prefersReduced) return;
+          var glyphs = ["★", "★", "♥", "★"];
+          var colors = ["#ef476f", "#fb923c", "#22c55e", "#38bdf8", "#a78bfa"];
+          var i, s;
+          for (i = 0; i < 16; i++) {
+            s = document.createElement("span");
+            s.className = "burst-star";
+            s.textContent = glyphs[i % glyphs.length];
+            s.style.left = (14 + Math.floor(Math.random() * 68)) + "%";
+            s.style.top = (4 + Math.floor(Math.random() * 26)) + "%";
+            s.style.color = colors[i % colors.length];
+            s.style.fontSize = (24 + Math.floor(Math.random() * 26)) + "px";
+            layer.appendChild(s);
+          }
+        }
+        function celebrate() {
+          state.busy = true;
+          state.balanced = true;
+          state.completed++;
+          state.level = Math.min(2, Math.floor(state.completed / 3));
+          var idx = Math.floor(Math.random() * PRAISES.length);
+          if (idx === state.prevPraiseIdx) idx = (idx + 1) % PRAISES.length;
+          state.prevPraiseIdx = idx;
+          var praise = PRAISES[idx];
+          setPrompt(praise, praise);
+          sfxChime();
+          speak(praise);
+          $("equalBanner").classList.add("show");
+          spawnStars();
+          if (celebrateTimer) window.clearTimeout(celebrateTimer);
+          celebrateTimer = window.setTimeout(function () {
+            celebrateTimer = null;
+            newPuzzle(true);
+          }, 2100);
+        }
+        function newPuzzle(announce) {
+          var pz = BSGen.genPuzzle(Math.random, state.level, state.prevKey);
+          state.puzzle = pz;
+          state.prevKey = pz.key;
+          state.puzzleSerial++;
+          state.balanced = false;
+          state.busy = false;
+          state.placed = [];
+          state.leftBlocks = [];
+          state.inventoryBlocks = [];
+          var i;
+          for (i = 0; i < pz.left.length; i++) state.leftBlocks.push(specToBlock(pz.left[i]));
+          for (i = 0; i < pz.inventory.length; i++) state.inventoryBlocks.push(specToBlock(pz.inventory[i]));
+          state.leftWeight = pz.total;
+          var speech = "New one! Left side has " + word(state.leftWeight) + " dots. " +
+            "Tap blocks below to make both sides equal!";
+          setPrompt("Make both sides equal!", speech);
+          $("equalBanner").classList.remove("show");
+          clearEl($("burstLayer"));
+          renderPromptPics();
+          renderLeft();
+          renderRight();
+          renderShelf();
+          updateTilt();
+          if (announce) speak(speech);
+        }
+
+        /* ---------------- buttons ---------------- */
+        $("speakerBtn").addEventListener("click", function () {
+          unlockAudio();
+          if (state.muted) {
+            state.muted = false;
+            $("soundBtn").setAttribute("aria-pressed", "false");
+            $("soundBtn").innerHTML = ICON_SOUND_ON;
+          }
+          sfxPop(2);
+          speak(state.promptSpeech || stateSpeech());
+        }, false);
+        $("soundBtn").addEventListener("click", function () {
+          unlockAudio();
+          if (state.muted) {
+            state.muted = false;
+            this.setAttribute("aria-pressed", "false");
+            this.innerHTML = ICON_SOUND_ON;
+            speak("Sound on!");
+          } else {
+            speak("Sound off!");
+            state.muted = true;
+            this.setAttribute("aria-pressed", "true");
+            this.innerHTML = ICON_MUTED;
+          }
+        }, false);
+        $("stationTitle").addEventListener("click", function () {
+          unlockAudio();
+          sfxPop(2);
+          speak("Balance Scale! " + (state.busy ? state.promptSpeech : stateSpeech()));
+        }, false);
+        $("promptBtn").addEventListener("click", function () {
+          unlockAudio();
+          sfxPop(2);
+          speak(state.promptSpeech || stateSpeech());
+        }, false);
+        $("clearBtn").addEventListener("click", onClearTap, false);
+
+        /* Non-button narratable areas: scale, trays, shelf. Taps that land
+           on a block button are handled by that button, never here. */
+        function nearestWith(el, attr) {
+          var n = el;
+          while (n && n.nodeType === 1) {
+            if (n.hasAttribute && n.hasAttribute(attr)) return n;
+            n = n.parentNode;
+          }
+          return null;
+        }
+        function tapInsideButton(e, boundary) {
+          var n = e.target;
+          while (n && n !== boundary && n.nodeType === 1) {
+            if ((n.tagName || "").toUpperCase() === "BUTTON") return true;
+            n = n.parentNode;
+          }
+          return false;
+        }
+        function onNarrateTap(e) {
+          var el = nearestWith(e.target, "data-narrate");
+          if (el !== this) return;
+          if (tapInsideButton(e, el)) return;
+          unlockAudio();
+          var kind = el.getAttribute("data-narrate"), msg = "";
+          if (kind === "left") msg = leftSpeech();
+          else if (kind === "right") {
+            if (state.placed.length === 0) msg = "Right tray is empty! Tap a block below to put it here.";
+            else msg = stateSpeech() + " Tap a block to take it away.";
+          } else if (kind === "shelf") {
+            if (availableCount() === 0) msg = stateSpeech() + " All blocks are on the scale! Tap a block on the right tray to take it away.";
+            else msg = stateSpeech() + " Tap a block to put it on the right tray.";
+          } else {
+            msg = stateSpeech();
+          }
+          sfxPop(1);
+          speak(msg);
+        }
+        var narratables = document.querySelectorAll("[data-narrate]");
+        var ni;
+        for (ni = 0; ni < narratables.length; ni++) {
+          narratables[ni].addEventListener("click", onNarrateTap, false);
+          narratables[ni].addEventListener("keydown", function (e) {
+            if (e.keyCode === 13 || e.keyCode === 32) {
+              e.preventDefault();
+              onNarrateTap.call(this, { target: this });
+            }
+          }, false);
+        }
+
+        /* init */
+        try {
+          if ("speechSynthesis" in window && window.speechSynthesis.getVoices) window.speechSynthesis.getVoices();
+        } catch (e) {}
+        newPuzzle(false);
+      })();
+    </script>
+
+    <script>
+      "use strict";
+      /* iOS 10 / Safari 10.1 tap bridge (repo convention, adapted from
+         kids-number-line). A tap fires when the touch ENDS, re-hit-tested on
+         the same interactive element it started on; no distance or duration
+         budget, so sloppy 5-year-old taps still count. touchmove and pinch
+         gestures are blocked to stop scroll, bounce and zoom. */
+      (function () {
+        function manualMatch(el, sel) {
+          try {
+            if (!sel) return false;
+            var c = sel.charAt(0);
+            if (c === "#") return el.id === sel.slice(1);
+            if (c === ".") {
+              if (el.classList && el.classList.contains) return el.classList.contains(sel.slice(1));
+              var cls = (el.className && el.className.baseVal !== undefined) ? el.className.baseVal : (el.className || "");
+              return (" " + String(cls) + " ").indexOf(" " + sel.slice(1) + " ") >= 0;
+            }
+            if (c === "[") {
+              var attr = sel.slice(1, sel.length - 1).split("=")[0];
+              return !!(el.hasAttribute && el.hasAttribute(attr));
+            }
+            return ((el.tagName || el.localName || "") + "").toLowerCase() === sel.toLowerCase();
+          } catch (err) { return false; }
+        }
+        function elMatches(el, sel) {
+          if (!el || el.nodeType !== 1) return false;
+          var m = null;
+          try { m = el.matches || el.webkitMatchesSelector; } catch (err) { m = null; }
+          if (m) {
+            try { return !!m.call(el, sel); } catch (err) { return manualMatch(el, sel); }
+          }
+          return manualMatch(el, sel);
+        }
+        function nearestInteractive(el) {
+          var narratable = null;
+          while (el && el.nodeType === 1) {
+            if (elMatches(el, "button")) return el;
+            if (!narratable && elMatches(el, "[data-narrate]")) narratable = el;
+            el = el.parentNode;
+          }
+          return narratable;
+        }
+        var supEl = null, supUntil = 0, supManualDone = false;
+        document.addEventListener("click", function (e) {
+          if (!supEl) return;
+          if (Date.now() > supUntil) { supEl = null; return; }
+          if (nearestInteractive(e.target) === supEl) {
+            if (!supManualDone) { supManualDone = true; return; }
+            supEl = null;
+            if (e.stopPropagation) e.stopPropagation();
+            if (e.preventDefault) e.preventDefault();
+          }
+        }, true);
+        function dispatchClick(el) {
+          if (el.click) { el.click(); return; }
+          try {
+            var ev = document.createEvent("MouseEvents");
+            ev.initMouseEvent("click", true, true, window, 0, 0, 0, 0, 0, false, false, false, false, 0, null);
+            el.dispatchEvent(ev);
+          } catch (err) {}
+        }
+        function fireTap(el) {
+          supEl = el; supUntil = Date.now() + 1000; supManualDone = false;
+          try { dispatchClick(el); } catch (err) {}
+          supManualDone = true;
+          window.setTimeout(function () { if (Date.now() > supUntil) supEl = null; }, 1100);
+        }
+        var touchStart = null;
+        document.addEventListener("touchstart", function (e) {
+          try {
+            var t = e.touches && e.touches[0];
+            touchStart = t ? { x: t.clientX, y: t.clientY, time: Date.now(), el: nearestInteractive(e.target) } : null;
+          } catch (err) { touchStart = null; }
+        }, false);
+        document.addEventListener("touchcancel", function () { touchStart = null; }, false);
+        document.addEventListener("touchend", function (e) {
+          if (!touchStart) return;
+          var t = e.changedTouches && e.changedTouches[0];
+          var start = touchStart;
+          touchStart = null;
+          if (!start.el || start.el.disabled) return;
+          var endEl = null, probed = false;
+          if (t) {
+            try {
+              var ptEl = document.elementFromPoint(t.clientX, t.clientY);
+              if (ptEl) { probed = true; endEl = nearestInteractive(ptEl); }
+            } catch (err) { endEl = null; }
+          }
+          if (!probed) {
+            try { endEl = nearestInteractive((t && t.target) || e.target); } catch (err) { endEl = null; }
+          }
+          if (endEl !== start.el) return;
+          if (e.preventDefault) e.preventDefault();
+          fireTap(start.el);
+        }, false);
+        document.addEventListener("touchmove", function (e) {
+          if (e.preventDefault) e.preventDefault();
+        }, false);
+        document.addEventListener("gesturestart", function (e) { if (e.preventDefault) e.preventDefault(); });
+
+        /* Visible height: reserve ~144px for iPad Safari toolbars (excluded
+           in standalone mode) so the bottom shelf is never under the bars. */
+        function visibleHeight() {
+          var h = window.innerHeight || (document.documentElement && document.documentElement.clientHeight) || 0;
+          if (!h) return 0;
+          var ua = navigator.userAgent || "";
+          var isIPadSafari = /iPad/.test(ua) && /Safari\//.test(ua) && !/CriOS|FxiOS/.test(ua) && !navigator.standalone;
+          if (isIPadSafari) h -= 144;
+          return h > 200 ? h : window.innerHeight || h;
+        }
+        function setAppHeight() {
+          var h = visibleHeight();
+          if (!h) return;
+          var app = document.getElementById("app");
+          if (app) app.style.height = h + "px";
+          var cls = document.documentElement.classList;
+          if (cls) {
+            if (h <= 700) cls.add("vp-short"); else cls.remove("vp-short");
+            if (h <= 560) cls.add("vp-veryshort"); else cls.remove("vp-veryshort");
+          }
+        }
+        setAppHeight();
+        window.addEventListener("resize", setAppHeight, false);
+        window.addEventListener("orientationchange", function () {
+          window.setTimeout(setAppHeight, 60);
+          window.setTimeout(setAppHeight, 350);
+          window.setTimeout(setAppHeight, 900);
+        }, false);
+        window.addEventListener("load", setAppHeight, false);
+        document.addEventListener("DOMContentLoaded", setAppHeight, false);
+        window.setTimeout(setAppHeight, 400);
+        window.setTimeout(setAppHeight, 1000);
+      })();
+    </script>
+  </body>
+</html>
