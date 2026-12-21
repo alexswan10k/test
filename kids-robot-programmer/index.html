@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>Robot Programmer — Tap Arrows, Robot Goes to the Star</title>
+    <link rel="stylesheet" href="style.css" />
+    <script>if (!("gap" in document.documentElement.style)) { document.documentElement.classList.add("legacy-gap"); }</script>
+  </head>
+  <body>
+    <div id="app">
+      <header id="topbar">
+        <button id="newBtn" class="icon-btn" type="button" aria-label="New board with a new star and new walls">🎲</button>
+        <button id="titleBtn" class="station-title" type="button" aria-label="Robot Programmer. Tap to hear again">
+          <span id="titleIcon" aria-hidden="true">🤖</span>
+          <span id="titleText">Robot Programmer!</span>
+          <span id="titleStars" aria-hidden="true">☆☆☆</span>
+        </button>
+        <button id="speakBtn" class="icon-btn" type="button" aria-label="Hear it again">🗣️</button>
+        <button id="muteBtn" class="icon-btn" type="button" aria-label="Sound on or off" aria-pressed="false">🔊</button>
+        <button id="parentsBtn" class="icon-btn parents-icon" type="button" aria-label="Grown-ups controls">👪</button>
+      </header>
+
+      <div id="mainRow">
+        <div id="boardWrap">
+          <div id="board" role="group" aria-label="Robot board with tiles, walls and a star">
+            <div id="tileRows"></div>
+            <button id="robotBtn" class="robot-btn" type="button" aria-label="Robot. Tap to hear about the robot">
+              <span id="robotSpin"><span id="robotArt" aria-hidden="true"></span></span>
+            </button>
+            <div id="boardPop" aria-hidden="true"></div>
+            <div id="burstLayer" aria-hidden="true"></div>
+          </div>
+        </div>
+
+        <div id="sideCol">
+          <button id="promptBtn" class="prompt-btn" type="button" aria-label="Tap to hear the clue again">
+            <span class="prompt-pics" id="promptPics" aria-hidden="true">🤖 ⭐</span>
+            <span class="prompt-text" id="promptText">Guide robot to the star!</span>
+            <span class="prompt-speaker" aria-hidden="true">🔊</span>
+          </button>
+
+          <div id="queuePanel" data-narrate="1" role="button" tabindex="0" aria-label="My plan. Tap to hear your plan">
+            <div class="queue-head">
+              <span class="queue-ico" aria-hidden="true">🤖 ➡️ ⭐</span>
+              <span class="queue-title">My plan</span>
+              <span class="queue-speaker" aria-hidden="true">🔊 👆</span>
+            </div>
+            <div id="queueInner"></div>
+            <div class="queue-hint" aria-hidden="true">👆 Tap a chip to take it out!</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="controlRow" class="control-row">
+        <button id="turnLeftBtn" class="cmd-btn cmd-left" type="button" data-cmd="L" aria-label="Turn left. Robot turns to its left">
+          <span class="cmd-art" aria-hidden="true">
+            <svg viewBox="0 0 120 112" focusable="false">
+              <path d="M96 64 A38 32 0 0 0 24 64" fill="none" stroke="#2563eb" stroke-width="10" stroke-linecap="round"/>
+              <polygon points="10,50 38,50 24,78" fill="#2563eb" stroke="#1e3a8a" stroke-width="3" stroke-linejoin="round"/>
+              <rect x="15" y="52" width="10" height="18" rx="4" fill="#f59e0b" stroke="#92400e" stroke-width="3"/>
+              <rect x="95" y="52" width="10" height="18" rx="4" fill="#f59e0b" stroke="#92400e" stroke-width="3"/>
+              <polygon points="48,66 72,66 60,50" fill="#f59e0b" stroke="#92400e" stroke-width="3" stroke-linejoin="round"/>
+              <rect x="34" y="66" width="52" height="38" rx="10" fill="#7dd3fc" stroke="#0369a1" stroke-width="4"/>
+              <rect x="44" y="76" width="32" height="18" rx="6" fill="#082f49"/>
+              <circle cx="53" cy="84" r="3.5" fill="#a5f3fc"/><circle cx="67" cy="84" r="3.5" fill="#a5f3fc"/>
+              <circle cx="50" cy="104" r="5" fill="#334155"/><circle cx="70" cy="104" r="5" fill="#334155"/>
+            </svg>
+          </span>
+          <span class="cmd-lab">Turn</span>
+        </button>
+
+        <button id="forwardBtn" class="cmd-btn cmd-forward" type="button" data-cmd="F" aria-label="Step forward. Robot moves one square in front of it">
+          <span class="cmd-art" aria-hidden="true">
+            <svg viewBox="0 0 120 116" focusable="false">
+              <rect x="52" y="28" width="16" height="32" fill="#16a34a" stroke="#14532d" stroke-width="3"/>
+              <polygon points="32,32 88,32 60,4" fill="#22c55e" stroke="#14532d" stroke-width="4" stroke-linejoin="round"/>
+              <polygon points="47,70 73,70 60,52" fill="#f59e0b" stroke="#92400e" stroke-width="3" stroke-linejoin="round"/>
+              <rect x="15" y="72" width="10" height="18" rx="4" fill="#f59e0b" stroke="#92400e" stroke-width="3"/>
+              <rect x="95" y="72" width="10" height="18" rx="4" fill="#f59e0b" stroke="#92400e" stroke-width="3"/>
+              <rect x="34" y="70" width="52" height="36" rx="10" fill="#7dd3fc" stroke="#0369a1" stroke-width="4"/>
+              <rect x="44" y="79" width="32" height="17" rx="6" fill="#082f49"/>
+              <circle cx="53" cy="87" r="3.5" fill="#a5f3fc"/><circle cx="67" cy="87" r="3.5" fill="#a5f3fc"/>
+              <rect x="41" y="104" width="13" height="8" rx="3" fill="#334155"/>
+              <rect x="66" y="104" width="13" height="8" rx="3" fill="#334155"/>
+            </svg>
+          </span>
+          <span class="cmd-lab">Step!</span>
+        </button>
+
+        <button id="turnRightBtn" class="cmd-btn cmd-right" type="button" data-cmd="R" aria-label="Turn right. Robot turns to its right">
+          <span class="cmd-art" aria-hidden="true">
+            <svg viewBox="0 0 120 112" focusable="false">
+              <path d="M24 64 A38 32 0 0 1 96 64" fill="none" stroke="#ea580c" stroke-width="10" stroke-linecap="round"/>
+              <polygon points="82,50 110,50 96,78" fill="#ea580c" stroke="#7c2d12" stroke-width="3" stroke-linejoin="round"/>
+              <rect x="15" y="52" width="10" height="18" rx="4" fill="#f59e0b" stroke="#92400e" stroke-width="3"/>
+              <rect x="95" y="52" width="10" height="18" rx="4" fill="#f59e0b" stroke="#92400e" stroke-width="3"/>
+              <polygon points="48,66 72,66 60,50" fill="#f59e0b" stroke="#92400e" stroke-width="3" stroke-linejoin="round"/>
+              <rect x="34" y="66" width="52" height="38" rx="10" fill="#7dd3fc" stroke="#0369a1" stroke-width="4"/>
+              <rect x="44" y="76" width="32" height="18" rx="6" fill="#082f49"/>
+              <circle cx="53" cy="84" r="3.5" fill="#a5f3fc"/><circle cx="67" cy="84" r="3.5" fill="#a5f3fc"/>
+              <circle cx="50" cy="104" r="5" fill="#334155"/><circle cx="70" cy="104" r="5" fill="#334155"/>
+            </svg>
+          </span>
+          <span class="cmd-lab">Turn</span>
+        </button>
+
+        <button id="loopBtn" class="loop-btn locked" type="button" data-locked="1" aria-label="Two times button, locked. Finish boards to unlock it" aria-pressed="false">
+          <span class="loop-art" aria-hidden="true">
+            <span class="loop-times">2×</span>
+            <span class="loop-dots"><i></i><i></i></span>
+            <span class="loop-lock">🔒</span>
+          </span>
+          <span class="cmd-lab">2 times</span>
+        </button>
+
+        <button id="clearBtn" class="clear-btn" type="button" aria-label="Clear all arrows and put robot back at the start">
+          <span class="clear-art" aria-hidden="true">
+            <svg viewBox="0 0 120 72" focusable="false">
+              <line x1="38" y1="8" x2="74" y2="46" stroke="#92400e" stroke-width="9" stroke-linecap="round"/>
+              <polygon points="58,40 104,62 88,70 52,54" fill="#f59e0b" stroke="#92400e" stroke-width="3" stroke-linejoin="round"/>
+              <line x1="70" y1="47" x2="64" y2="66" stroke="#92400e" stroke-width="3"/>
+              <line x1="82" y1="53" x2="76" y2="70" stroke="#92400e" stroke-width="3"/>
+              <line x1="93" y1="59" x2="88" y2="72" stroke="#92400e" stroke-width="3"/>
+              <line x1="14" y1="10" x2="34" y2="30" stroke="#e11d48" stroke-width="9" stroke-linecap="round"/>
+              <line x1="34" y1="10" x2="14" y2="30" stroke="#e11d48" stroke-width="9" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span class="cmd-lab">Clear!</span>
+        </button>
+
+        <button id="runBtn" class="run-btn" type="button" aria-label="Go. Robot follows your plan one step at a time">
+          <span class="run-art" aria-hidden="true">
+            <svg viewBox="0 0 120 72" focusable="false">
+              <polygon points="44,10 44,62 96,36" fill="#ffffff" stroke="#14532d" stroke-width="5" stroke-linejoin="round"/>
+              <circle cx="26" cy="22" r="7" fill="#ffffff"/><circle cx="18" cy="38" r="6" fill="#ffffff"/><circle cx="26" cy="52" r="7" fill="#ffffff"/>
+            </svg>
+          </span>
+          <span class="run-lab">GO!</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ======= Grown-ups panel ======= -->
+    <div id="parentsPanel" class="parents-panel" hidden>
+      <div class="parents-inner">
+        <div class="parents-title">👪 Grown-ups</div>
+        <button id="talkBtn" class="parent-row-btn" type="button" aria-pressed="true"><span class="parent-ico" aria-hidden="true">🗣️</span><span>Talking</span></button>
+        <button id="soundBtn" class="parent-row-btn" type="button" aria-pressed="true"><span class="parent-ico" aria-hidden="true">🔊</span><span>Sounds</span></button>
+        <button id="closeParentsBtn" class="parent-row-btn" type="button"><span class="parent-ico" aria-hidden="true">✅</span><span>Close</span></button>
+        <p class="parent-caption" id="parentsCaption" data-narrate="1" role="button" tabindex="0" aria-label="Tap to hear this note">Tap arrows to build a plan, then GO. The 2 times button unlocks from the third board. Talking can be turned off — the game still plays by pictures.</p>
+      </div>
+    </div>
+
+    <script src="procgen.js"></script>
+    <script src="script.js"></script>
+  </body>
+</html>

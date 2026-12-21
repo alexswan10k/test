@@ -1,0 +1,259 @@
+{
+  "init": {
+    "title": "Robot Programmer — Tap Arrows, Robot Goes to the Star",
+    "href": "file:///Users/alex/orca/workspaces/vibe-exps/kid-robot/kids-robot-programmer/index.html",
+    "hasRB": true,
+    "hasRBGen": true,
+    "queueLen": 0,
+    "size": 5,
+    "successes": 0,
+    "running": false,
+    "prompt": "Guide robot to the star!",
+    "starAt": {
+      "x": 2,
+      "y": 1
+    },
+    "robot": {
+      "x": 3,
+      "y": 2,
+      "dir": 3
+    },
+    "solution": [
+      "F",
+      "R",
+      "F"
+    ],
+    "loopUnlocked": false,
+    "audioCreated": false
+  },
+  "afterQueue": {
+    "queueLen": 3,
+    "queue": [
+      {
+        "cmd": "F",
+        "repeat": 1
+      },
+      {
+        "cmd": "L",
+        "repeat": 1
+      },
+      {
+        "cmd": "F",
+        "repeat": 1
+      }
+    ],
+    "prompt": "Guide robot to the star!",
+    "lastSpeech": "Forward! One step. Plan has three arrows."
+  },
+  "afterClear": {
+    "queueLen": 0,
+    "prompt": "All clear! Make a new plan!",
+    "robot": {
+      "x": 3,
+      "y": 2,
+      "dir": 3
+    },
+    "start": {
+      "x": 3,
+      "y": 2,
+      "dir": 3
+    }
+  },
+  "queuedSol": {
+    "queueLen": 3,
+    "queue": [
+      {
+        "cmd": "F",
+        "repeat": 1
+      },
+      {
+        "cmd": "R",
+        "repeat": 1
+      },
+      {
+        "cmd": "F",
+        "repeat": 1
+      }
+    ]
+  },
+  "afterRun": {
+    "successes": 1,
+    "queueLen": 0,
+    "running": false,
+    "celebrating": false,
+    "robot": {
+      "x": 0,
+      "y": 1,
+      "dir": 0
+    },
+    "star": {
+      "x": 2,
+      "y": 0
+    },
+    "onStar": false,
+    "prompt": "Guide robot to the star!",
+    "lastSpeech": "Here is a new board! Tap arrows to tell robot where to go!",
+    "levelKey": "5|0.1.0|2.0|4.0;2.1;3.1",
+    "prevKey": "5|0.1.0|2.0|4.0;2.1;3.1",
+    "loopUnlocked": false,
+    "execLog": []
+  },
+  "loopTap": {
+    "lastSpeech": "Two times is locked! Finish boards to unlock it!",
+    "loopArmed": false
+  },
+  "robotTap": {
+    "lastSpeech": "Robot looks up. The star is right on the board. Tap a big arrow below to tell robot where to go!"
+  },
+  "promptTap": {
+    "lastSpeech": "Here is a new board! Tap arrows to tell robot where to go!"
+  },
+  "consoleErrors": [],
+  "messages": [
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+      "url": "file:///Users/alex/orca/workspaces/vibe-exps/kid-robot/kids-robot-programmer/script.js"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+      "url": "file:///Users/alex/orca/workspaces/vibe-exps/kid-robot/kids-robot-programmer/script.js"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+      "url": "file:///Users/alex/orca/workspaces/vibe-exps/kid-robot/kids-robot-programmer/script.js"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+      "url": "file:///Users/alex/orca/workspaces/vibe-exps/kid-robot/kids-robot-programmer/script.js"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+      "url": "file:///Users/alex/orca/workspaces/vibe-exps/kid-robot/kids-robot-programmer/script.js"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+      "url": "file:///Users/alex/orca/workspaces/vibe-exps/kid-robot/kids-robot-programmer/script.js"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+      "url": "file:///Users/alex/orca/workspaces/vibe-exps/kid-robot/kids-robot-programmer/script.js"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+      "url": "file:///Users/alex/orca/workspaces/vibe-exps/kid-robot/kids-robot-programmer/script.js"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+      "url": "file:///Users/alex/orca/workspaces/vibe-exps/kid-robot/kids-robot-programmer/script.js"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+      "url": "file:///Users/alex/orca/workspaces/vibe-exps/kid-robot/kids-robot-programmer/script.js"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+      "url": "file:///Users/alex/orca/workspaces/vibe-exps/kid-robot/kids-robot-programmer/script.js"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+      "url": "file:///Users/alex/orca/workspaces/vibe-exps/kid-robot/kids-robot-programmer/script.js"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+      "url": "file:///Users/alex/orca/workspaces/vibe-exps/kid-robot/kids-robot-programmer/script.js"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+      "url": "file:///Users/alex/orca/workspaces/vibe-exps/kid-robot/kids-robot-programmer/script.js"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+      "url": "file:///Users/alex/orca/workspaces/vibe-exps/kid-robot/kids-robot-programmer/script.js"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+      "url": "file:///Users/alex/orca/workspaces/vibe-exps/kid-robot/kids-robot-programmer/script.js"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+      "url": "file:///Users/alex/orca/workspaces/vibe-exps/kid-robot/kids-robot-programmer/script.js"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+      "url": "file:///Users/alex/orca/workspaces/vibe-exps/kid-robot/kids-robot-programmer/script.js"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+      "url": "file:///Users/alex/orca/workspaces/vibe-exps/kid-robot/kids-robot-programmer/script.js"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+      "url": "file:///Users/alex/orca/workspaces/vibe-exps/kid-robot/kids-robot-programmer/script.js"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+      "url": "file:///Users/alex/orca/workspaces/vibe-exps/kid-robot/kids-robot-programmer/script.js"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+      "url": "file:///Users/alex/orca/workspaces/vibe-exps/kid-robot/kids-robot-programmer/script.js"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+      "url": "file:///Users/alex/orca/workspaces/vibe-exps/kid-robot/kids-robot-programmer/script.js"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+      "url": "file:///Users/alex/orca/workspaces/vibe-exps/kid-robot/kids-robot-programmer/script.js"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+      "url": "file:///Users/alex/orca/workspaces/vibe-exps/kid-robot/kids-robot-programmer/script.js"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+      "url": "file:///Users/alex/orca/workspaces/vibe-exps/kid-robot/kids-robot-programmer/script.js"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+      "url": "file:///Users/alex/orca/workspaces/vibe-exps/kid-robot/kids-robot-programmer/script.js"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+      "url": "file:///Users/alex/orca/workspaces/vibe-exps/kid-robot/kids-robot-programmer/script.js"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+      "url": "file:///Users/alex/orca/workspaces/vibe-exps/kid-robot/kids-robot-programmer/script.js"
+    }
+  ]
+}
