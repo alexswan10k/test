@@ -1,0 +1,199 @@
+URL: file:///Users/alex/orca/workspaces/vibe-exps/kid-robot/kids-robot-programmer/index.html
+PointerEvent typeof: undefined
+legacy-gap: True
+  ok: PointerEvent deleted
+  ok: legacy-gap forced
+  ok: no speech before first tap (autoplay guard)
+  ok: first board is 5x5 with loop locked
+  ok: starts empty, zero successes
+== procgen invariants (in page, 450 boards) ==
+  invariants: {'checked': 450, 'distinct': 450, 'bad': []}
+  ok: 450 generated boards solvable, replay lands on star, no bump
+  ok: strong randomization in page (450/450 distinct keys)
+== real touchscreen tap ==
+  ok: real touchscreen tap queues Forward
+  ok: speech fires after first real tap
+== sloppy taps: build a plan ==
+  ok: sloppy start clear after real tap: {'elKey': '#clearBtn'}
+  tap plain         leaf=False clear after real tap: fires=1
+  ok: exactly once: clear after real tap plain fires=1
+  ok: clear empties the plan
+  ok: sloppy start forward (wander): {'elKey': '#forwardBtn'}
+  tap wander        leaf=False forward (wander): fires=1
+  ok: exactly once: forward (wander) wander fires=1
+  ok: sloppy start turn left (SVG leaf): {'elKey': '#turnLeftBtn'}
+  tap leaf          leaf=True turn left (SVG leaf): fires=1
+  ok: exactly once: turn left (SVG leaf) leaf fires=1
+  ok: sloppy start turn right (hold): {'elKey': '#turnRightBtn'}
+  tap hold          leaf=False turn right (hold): fires=1
+  ok: exactly once: turn right (hold) hold fires=1
+  ok: plan chips in tapped order: [{'cmd': 'F', 'repeat': 1}, {'cmd': 'L', 'repeat': 1}, {'cmd': 'R', 'repeat': 1}]
+  ok: sloppy start prompt bubble (corner): {'elKey': '#promptBtn'}
+  tap corner        leaf=False prompt bubble (corner): fires=1
+  ok: exactly once: prompt bubble (corner) corner fires=1
+  ok: prompt tap re-speaks prompt exactly once
+  ok: sloppy start robot (edge): {'elKey': '#robotBtn'}
+  tap edge          leaf=False robot (edge): fires=1
+  ok: exactly once: robot (edge) edge fires=1
+  ok: robot tap narrates facing + star: 'Robot looks left. The star is right on the board. Tap a big arrow below to tell robot where to go!'
+  ok: sloppy start star tile: {'elKey': 'tile:star:2:1'}
+  tap wander        leaf=False star tile: fires=1
+  ok: exactly once: star tile wander fires=1
+  ok: star tile narrates the star goal
+  ok: sloppy start wall tile: {'elKey': 'tile:wall:4:0'}
+  tap plain         leaf=False wall tile: fires=1
+  ok: exactly once: wall tile plain fires=1
+  ok: wall tile narrates the wall
+  ok: start tile narrates (JS click under robot overlay)
+  ok: plan panel narrates the queue: 'Your plan: forward, turn left, turn right. Tap GO!'
+  ok: sloppy start locked loop button: {'elKey': '#loopBtn'}
+  tap plain         leaf=False locked loop button: fires=1
+  ok: exactly once: locked loop button plain fires=1
+  ok: locked loop button explains itself
+  ok: locked loop tap changes nothing
+  measure with plan at 1024x768: [] overflow: []
+  ok: 1024x768: nothing off-screen, every target >=60px tall
+  ok: sloppy start first chip (tap to remove): {'elKey': 'chip:0'}
+  tap plain         leaf=False first chip (tap to remove): fires=1
+  ok: exactly once: first chip (tap to remove) plain fires=1
+  ok: tapping a chip removes exactly that chip: [{'cmd': 'L', 'repeat': 1}, {'cmd': 'R', 'repeat': 1}]
+  ok: chip removal narrates what was taken out
+== clear + empty GO ==
+  ok: sloppy start clear button (wander): {'elKey': '#clearBtn'}
+  tap wander        leaf=False clear button (wander): fires=1
+  ok: exactly once: clear button (wander) wander fires=1
+  ok: clear resets robot to start pose
+  ok: sloppy start GO with empty plan: {'elKey': '#runBtn'}
+  tap plain         leaf=False GO with empty plan: fires=1
+  ok: exactly once: GO with empty plan plain fires=1
+  ok: empty GO asks for arrows, does not run
+== wall/edge bump keeps the plan ==
+  ok: sloppy start forward x6 (#1): {'elKey': '#forwardBtn'}
+  tap plain         leaf=False forward x6 (#1): fires=1
+  ok: exactly once: forward x6 (#1) plain fires=1
+  ok: sloppy start forward x6 (#2): {'elKey': '#forwardBtn'}
+  tap plain         leaf=False forward x6 (#2): fires=1
+  ok: exactly once: forward x6 (#2) plain fires=1
+  ok: sloppy start forward x6 (#3): {'elKey': '#forwardBtn'}
+  tap plain         leaf=False forward x6 (#3): fires=1
+  ok: exactly once: forward x6 (#3) plain fires=1
+  ok: sloppy start forward x6 (#4): {'elKey': '#forwardBtn'}
+  tap plain         leaf=False forward x6 (#4): fires=1
+  ok: exactly once: forward x6 (#4) plain fires=1
+  ok: sloppy start forward x6 (#5): {'elKey': '#forwardBtn'}
+  tap plain         leaf=False forward x6 (#5): fires=1
+  ok: exactly once: forward x6 (#5) plain fires=1
+  ok: sloppy start forward x6 (#6): {'elKey': '#forwardBtn'}
+  tap plain         leaf=False forward x6 (#6): fires=1
+  ok: exactly once: forward x6 (#6) plain fires=1
+  ok: six forwards queued
+  ok: sloppy start GO into trouble: {'elKey': '#runBtn'}
+  tap plain         leaf=False GO into trouble: fires=1
+  ok: exactly once: GO into trouble plain fires=1
+  ok: queue kept after bump (one-tap clear still available)
+  ok: bump is not a success
+  ok: bump prompts a gentle retry: 'Ouch! Robot bumped and stopped! Tap a chip to take it out, or tap Clear, then tap GO again!'
+== auto-solve board 1 ==
+  ok: board 1: queued plan expands to generator solution ['L', 'F', 'L', 'F'] (got ['L', 'F', 'L', 'F'])
+  ok: board 1: run succeeded (successes 0 -> 1)
+  ok: board 1: executed steps equal solution ['L', 'F', 'L', 'F'] (got ['L', 'F', 'L', 'F'])
+  ok: board 1: new level starts with an empty plan
+  ok: board 1: solved, new level 5|1.3.3|2.1|2.2;3.2;3.3 size=5 loop=False
+  ok: one success after board 1
+== auto-solve board 2 ==
+  ok: board 2: queued plan expands to generator solution ['R', 'F', 'F', 'R', 'F'] (got ['R', 'F', 'F', 'R', 'F'])
+  ok: board 2: run succeeded (successes 1 -> 2)
+  ok: board 2: executed steps equal solution ['R', 'F', 'F', 'R', 'F'] (got ['R', 'F', 'F', 'R', 'F'])
+  ok: board 2: new level starts with an empty plan
+  ok: board 2: solved, new level 6|0.1.3|3.2|4.0;3.4;2.5;3.5 size=6 loop=True
+  ok: two successes
+  ok: board 3 is 6x6 with loop unlocked (size=6)
+  ok: loop button revealed unlocked: loop-btn hint-pulse|0
+  measure 6x6 board at 1024x768: [] overflow: []
+  ok: 6x6 board at 1024x768: nothing off-screen, targets >=60px
+== 2-times loop chip ==
+  ok: sloppy start loop button (wander): {'elKey': '#loopBtn'}
+  tap wander        leaf=False loop button (wander): fires=1
+  ok: exactly once: loop button (wander) wander fires=1
+  ok: loop armed
+  ok: loop tap narrates the deal
+  ok: sloppy start turn left after loop (SVG leaf): {'elKey': '#turnLeftBtn'}
+  tap leaf          leaf=True turn left after loop (SVG leaf): fires=1
+  ok: exactly once: turn left after loop (SVG leaf) leaf fires=1
+  ok: next command grouped as a 2x chip: [{'cmd': 'L', 'repeat': 2}]
+  ok: loop consumed by that one command
+  ok: chip shows the 2x badge/grouping ('cmd-chip chip-l looped', badge '2×')
+  ok: sloppy start GO with loop chip (hold): {'elKey': '#runBtn'}
+  tap hold          leaf=False GO with loop chip (hold): fires=1
+  ok: exactly once: GO with loop chip (hold) hold fires=1
+  ok: loop chip ran its command exactly twice: ['L', 'L']
+  ok: loop chip kept after the run for fixing
+== loop-assisted solve (if the board doubles a step) ==
+  ok: board 3 with loop: loop armed before F
+  ok: board 3 with loop: queued plan expands to generator solution ['L', 'F', 'L', 'F', 'F', 'F'] (got ['L', 'F', 'L', 'F', 'F', 'F'])
+  ok: board 3 with loop: loop chip groups the doubled step (5 chips for 6 steps)
+  ok: board 3 with loop: run succeeded (successes 2 -> 3)
+  ok: board 3 with loop: executed steps equal solution ['L', 'F', 'L', 'F', 'F', 'F'] (got ['L', 'F', 'L', 'F', 'F', 'F'])
+  ok: board 3 with loop: new level starts with an empty plan
+  ok: board 3 with loop: solved, new level 6|2.2.2|0.0|1.0;5.0;1.3 size=6 loop=True
+  ok: loop-assisted solve counted a success
+== new board button ==
+  ok: new-board button deals a different board, same progress
+  ok: new-board button narrates itself
+== grown-ups ==
+  ok: sloppy start grown-ups open: {'elKey': '#parentsBtn'}
+  tap hold          leaf=False grown-ups open: fires=1
+  ok: exactly once: grown-ups open hold fires=1
+  ok: parents panel opens
+  ok: sloppy start parents caption tap: {'elKey': '#parentsCaption'}
+  tap plain         leaf=False parents caption tap: fires=1
+  ok: exactly once: parents caption tap plain fires=1
+  ok: even the grown-ups note is narratable
+  ok: sloppy start talk toggle off: {'elKey': '#talkBtn'}
+  tap wander        leaf=False talk toggle off: fires=1
+  ok: exactly once: talk toggle off wander fires=1
+  ok: talk toggled off
+  ok: sloppy start sound toggle off: {'elKey': '#soundBtn'}
+  tap plain         leaf=False sound toggle off: fires=1
+  ok: exactly once: sound toggle off plain fires=1
+  ok: sound toggled off
+  ok: sloppy start talk toggle on: {'elKey': '#talkBtn'}
+  tap corner        leaf=False talk toggle on: fires=1
+  ok: exactly once: talk toggle on corner fires=1
+  ok: sloppy start sound toggle on: {'elKey': '#soundBtn'}
+  tap edge          leaf=False sound toggle on: fires=1
+  ok: exactly once: sound toggle on edge fires=1
+  ok: toggles restored
+  ok: sloppy start grown-ups close: {'elKey': '#closeParentsBtn'}
+  tap hold          leaf=False grown-ups close: fires=1
+  ok: exactly once: grown-ups close hold fires=1
+  ok: parents panel closes
+  ok: sloppy start top speaker button: {'elKey': '#speakBtn'}
+  tap wander        leaf=False top speaker button: fires=1
+  ok: exactly once: top speaker button wander fires=1
+  ok: sloppy start mute button: {'elKey': '#muteBtn'}
+  tap plain         leaf=False mute button: fires=1
+  ok: exactly once: mute button plain fires=1
+  ok: muted
+  ok: sloppy start unmute button: {'elKey': '#muteBtn'}
+  tap plain         leaf=False unmute button: fires=1
+  ok: exactly once: unmute button plain fires=1
+  ok: unmuted
+== viewport fits ==
+  1024x768: overflow=0 small=0 appBottom=624
+  ok: fit 1024x768: nothing off bottom/sides []
+  ok: fit 1024x768: all targets >=60px tall []
+  1280x800: overflow=0 small=0 appBottom=656
+  ok: fit 1280x800: nothing off bottom/sides []
+  ok: fit 1280x800: all targets >=60px tall []
+  1024x600: overflow=0 small=32 appBottom=456
+    small targets: [{'el': 'newBtn', 'w': 54, 'h': 54}, {'el': 'titleBtn', 'w': 756, 'h': 54}, {'el': 'speakBtn', 'w': 54, 'h': 54}, {'el': 'muteBtn', 'w': 54, 'h': 54}, {'el': 'parentsBtn', 'w': 54, 'h': 54}, {'el': 'tile light', 'w': 51, 'h': 51}]
+  ok: fit 1024x600: nothing off bottom/sides []
+== Console/page errors ==
+(none)
+  ok: zero console/page errors (got [])
+== Sloppy matrix summary ==
+total synthetic taps: 32; by variant: {'plain': 16, 'wander': 6, 'leaf': 2, 'hold': 4, 'corner': 2, 'edge': 2}; SVG-leaf taps: 2
+all taps fired exactly once: True
+FAILURES: []
+SHOTS: {"first": "01-first-board-1024x768.png", "plan": "02-plan-chips-1024x768.png", "bump": "03-bump-stop-1024x768.png", "success": "04-star-success-1024x768.png", "loopboard": "05-loop-board-6x6-1024x768.png", "loopchip": "06-loop-chip-1024x768.png"}

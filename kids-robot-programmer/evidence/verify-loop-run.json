@@ -1,0 +1,26 @@
+{
+  "after": {
+    "execLog": [
+      "F",
+      "F",
+      "R"
+    ],
+    "queue": [
+      {
+        "cmd": "F",
+        "repeat": 2
+      },
+      {
+        "cmd": "R",
+        "repeat": 1
+      }
+    ],
+    "running": false,
+    "robot": {
+      "x": 3,
+      "y": 5,
+      "dir": 1
+    },
+    "lastSpeech": "Robot stopped, but it is not on the star. Look at the star! Fix your plan and tap GO! Robot goes back to start."
+  }
+}
