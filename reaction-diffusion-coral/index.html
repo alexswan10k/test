@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reaction-Diffusion Coral — Gray-Scott Patterns</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <a class="back" href="../index.html">← All experiments</a>
+      <h1>🪸 Reaction-Diffusion Coral</h1>
+      <p class="sub">Gray-Scott patterns from two spreading chemicals</p>
+    </header>
+
+    <main>
+      <section class="stage-wrap" id="stageWrap" aria-label="Reaction-diffusion simulation canvas">
+        <canvas id="stage"></canvas>
+        <p class="hint-chip">Drag on the tank to seed chemical&nbsp;B</p>
+      </section>
+
+      <aside aria-label="Controls and explanation">
+        <section class="panel">
+          <h2>Pattern preset</h2>
+          <div class="preset-grid" role="group" aria-label="Pattern presets">
+            <button type="button" class="preset-btn" data-preset="coral" aria-pressed="true">🪸 Coral</button>
+            <button type="button" class="preset-btn" data-preset="spots" aria-pressed="false">• Spots</button>
+            <button type="button" class="preset-btn" data-preset="waves" aria-pressed="false">≋ Waves</button>
+            <button type="button" class="preset-btn" data-preset="maze" aria-pressed="false">Maze</button>
+          </div>
+          <dl class="params" aria-label="Current preset parameters">
+            <div><dt>Feed&nbsp;F</dt><dd id="paramF">0.0545</dd></div>
+            <div><dt>Kill&nbsp;k</dt><dd id="paramK">0.0620</dd></div>
+            <div><dt>Steps</dt><dd id="stepCount">0</dd></div>
+          </dl>
+          <div class="row">
+            <button type="button" class="btn" id="playBtn" aria-pressed="false">⏸ Pause</button>
+            <button type="button" class="btn" id="resetBtn">↺ Reset / reseed</button>
+          </div>
+        </section>
+
+        <section class="panel explain">
+          <h2>What is happening?</h2>
+          <p>
+            Two imaginary chemicals, <strong>A</strong> and <strong>B</strong>, spread
+            through the tank and react where they meet.
+          </p>
+          <p>
+            Chemical <strong>A</strong> is fed in everywhere at rate <strong>F</strong> (the
+            feed). Where A and B meet, more B is made — so B can grow and spread.
+            B slowly dies away at rate <strong>k</strong> (the kill rate).
+          </p>
+          <p>
+            Change F and k a little and the same two chemicals make totally
+            different pictures: branching coral, round spots, waves or a maze.
+            Dragging seeds fresh B into the tank, and watch it grow from there.
+          </p>
+        </section>
+
+        <p class="foot-note">Tip: switch preset, then press Pause and drag to paint your own seed, then Play.</p>
+      </aside>
+    </main>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
