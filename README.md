@@ -38,6 +38,7 @@ A collection of interactive web-based experiments, games, and tools built with H
 - **Mermaid Studio**: A visual multi-mode Mermaid editor (React via CDN) — draggable canvases for flowcharts, class/ER/state diagrams plus sequence lanes, gantt bars and pie slices, all two-way synced with the source
 - **Modular Synth**: A modular synthesizer
 - **Multi Note Todo**: A multi-note todo list
+- **Neural Cellular Automata — Self-Healing Canvas**: A neural-cellular-automata-style growing texture that organises itself from a single seed pixel — erase/damage it with the brush and watch it regrow and heal in real time, plant new seeds, and switch between Jelly Glow, Coral Bloom and Ember Lichen presets. Hand-tuned local rule (perception → growth/inhibition/wound drives) in plain JS, no trained weights, no dependencies
 - **Particle Fireworks**: A particle fireworks simulation
 - **Personal Expense Survival Calculator**: Calculate how long your savings will last with inflation and investment risk
 - **Physics Sandbox**: Interactive physics simulation
