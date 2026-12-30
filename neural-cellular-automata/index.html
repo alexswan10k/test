@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Neural Cellular Automata — Self-Healing Canvas</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: radial-gradient(120% 120% at 50% 30%, #14142b 0%, #070714 70%);
+    color: #e8e8f5;
+    overflow: hidden;
+    -webkit-user-select: none; user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+  header {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 6px 12px 2px; flex: 0 0 auto; min-width: 0;
+  }
+  header h1 {
+    margin: 0; font-size: 15px; font-weight: 700; letter-spacing: .04em; white-space: nowrap;
+    background: linear-gradient(90deg, #7df0ff, #c77dff, #ffb86b);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  #hud { font-size: 12px; color: #9a9ac4; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  #hud b { color: #d8d8ff; font-weight: 600; }
+  #stageWrap {
+    flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center;
+    padding: 4px 8px;
+  }
+  #stage {
+    display: block; border-radius: 12px; background: #0a0a18;
+    box-shadow: 0 0 0 1px rgba(140,140,255,.18), 0 0 42px rgba(120,90,255,.25), 0 18px 50px rgba(0,0,0,.55);
+    touch-action: none; cursor: crosshair;
+  }
+  #controls {
+    flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+    gap: 5px 8px; padding: 6px 10px calc(6px + env(safe-area-inset-bottom, 0px));
+    background: rgba(12,12,26,.72); border-top: 1px solid rgba(140,140,255,.14);
+  }
+  .btn {
+    appearance: none; border: 1px solid rgba(150,150,255,.35); color: #e8e8ff;
+    background: rgba(38,36,72,.85); border-radius: 999px; padding: 7px 13px;
+    font: inherit; font-size: 13px; line-height: 1; cursor: pointer; min-height: 34px;
+  }
+  .btn:hover { background: rgba(58,54,104,.9); }
+  .btn:active { transform: translateY(1px); }
+  .btn.active { background: linear-gradient(90deg, #3b5bdb, #7048b6); border-color: #8fa8ff; color: #fff; }
+  .btn.preset.active { background: linear-gradient(90deg, #b44a8c, #e07b39); border-color: #ffb86b; }
+  .sep { width: 1px; height: 22px; background: rgba(150,150,255,.25); flex: 0 0 auto; }
+  .ctrl { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #b9b9e4; }
+  .ctrl input[type="range"] { width: 96px; accent-color: #c77dff; margin: 0; }
+  #hint { font-size: 11.5px; color: #8d8db8; text-align: center; padding: 2px 10px 0; flex: 0 0 auto; }
+  #hint b { color: #cfcfff; font-weight: 600; }
+  @media (max-height: 520px) {
+    header h1 { font-size: 13px; }
+    #hint { display: none; }
+    .btn { min-height: 30px; padding: 5px 10px; font-size: 12px; }
+    .ctrl input[type="range"] { width: 76px; }
+    #controls { gap: 4px 6px; padding-top: 4px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>🧫 Neural Cellular Automata</h1>
+    <div id="hud">alive <b id="hudAlive">0%</b> · step <b id="hudStep">0</b> · <b id="hudState">growing</b></div>
+  </header>
+
+  <div id="stageWrap">
+    <canvas id="stage" width="160" height="120" aria-label="Self-healing neural cellular automata canvas"></canvas>
+  </div>
+
+  <div id="hint">Drag to <b>erase / damage</b> the organism — it heals itself. Switch to <b>Seed</b> to plant new life. Hand-tuned NCA-style rule (perception → hidden drives → cell update), no trained weights.</div>
+
+  <div id="controls">
+    <button class="btn preset active" data-preset="jelly" id="presetJelly">🪼 Jelly Glow</button>
+    <button class="btn preset" data-preset="coral" id="presetCoral">🪸 Coral Bloom</button>
+    <button class="btn preset" data-preset="ember" id="presetEmber">🍂 Ember Lichen</button>
+    <span class="sep"></span>
+    <button class="btn active" id="toolErase" aria-pressed="true">🧽 Erase</button>
+    <button class="btn" id="toolSeed" aria-pressed="false">🌱 Seed</button>
+    <span class="sep"></span>
+    <button class="btn" id="pauseBtn">⏸ Pause</button>
+    <button class="btn" id="stepBtn">⏭ Step</button>
+    <button class="btn" id="resetBtn">↺ Restart</button>
+    <button class="btn" id="randomBtn">🎲 Randomize</button>
+    <span class="sep"></span>
+    <label class="ctrl">Speed
+      <input type="range" id="speedSlider" min="1" max="6" step="1" value="3" aria-label="Speed, steps per frame" />
+      <span id="speedVal">3</span>
+    </label>
+    <label class="ctrl">Brush
+      <input type="range" id="brushSlider" min="2" max="20" step="1" value="8" aria-label="Brush size in cells" />
+      <span id="brushVal">8</span>
+    </label>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ------------------------------------------------------------------
+   Neural Cellular Automata — self-healing growing canvas.
+
+   A hand-tuned NCA-style rule implemented in plain JS (no trained
+   model, no external weights): every cell carries a few channels and
+   each step a cell "perceives" its 4 neighbours, computes simple
+   hidden drives (growth / inhibition / wound repair), and updates.
+
+   Channels per cell:
+     A  alive / tissue density        0..1
+     R  RNA-like growth signal        produced by living cells, diffuses
+     I  inhibitor                     produced by living cells, diffuses,
+                                      slows the frontier ("coral" preset)
+     M  maturity                      grows with a cell's age; drives the
+                                      ring pattern (age = growth history)
+     H  wound signal                  set where the user erases; diffuses
+                                      and drives regrowth until it fades
+
+   Growth needs living neighbours + RNA (or a wound signal). Erasing
+   removes tissue but leaves a wound signal in the hole, so neighbours
+   regrow into it and the damage heals. A seed is a tiny living disc.
+------------------------------------------------------------------- */
+const W = 160, H = 120, N = W * H;
+const canvas = document.getElementById("stage");
+const ctx = canvas.getContext("2d", { willReadFrequently: true });
+const off = document.createElement("canvas");
+off.width = W; off.height = H;
+const offCtx = off.getContext("2d");
+const img = offCtx.createImageData(W, H);
+
+/* Fixed per-cell variation: roughens the frontier and adds fine grain. */
+const noise = new Float32Array(N);
+const grain = new Float32Array(N);
+{
+  let s = 20240607 >>> 0;
+  const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+  for (let i = 0; i < N; i++) { noise[i] = 0.85 + rnd() * 0.3; grain[i] = rnd(); }
+}
+
+/* Presets: dynamics + palette. `inhThresh` huge = no frontier inhibition. */
+const PRESETS = {
+  jelly: {
+    label: "Jelly Glow", growRate: 0.20, matProd: 0.060,
+    inhThresh: 99, inhSoft: 1.2,
+    hueA: 190, hueB: 268, sat: 78, ringFreq: 0.45, baseLight: 28, ringAmp: 24,
+  },
+  coral: {
+    label: "Coral Bloom", growRate: 0.22, matProd: 0.050,
+    inhThresh: 1.45, inhSoft: 0.9,
+    hueA: 322, hueB: 18, sat: 84, ringFreq: 0.50, baseLight: 30, ringAmp: 20,
+  },
+  ember: {
+    label: "Ember Lichen", growRate: 0.16, matProd: 0.035,
+    inhThresh: 99, inhSoft: 1.2,
+    hueA: 38, hueB: 96, sat: 72, ringFreq: 0.30, baseLight: 29, ringAmp: 18,
+  },
+};
+
+let A = new Float32Array(N), R = new Float32Array(N), I = new Float32Array(N),
+    M = new Float32Array(N), Hw = new Float32Array(N);
+let A2 = new Float32Array(N), R2 = new Float32Array(N), I2 = new Float32Array(N),
+    M2 = new Float32Array(N), H2 = new Float32Array(N);
+
+let presetName = "jelly";
+let params = Object.assign({}, PRESETS.jelly);
+let hueShift = 0;
+let running = true;
+let stepsPerFrame = 3;
+let brushR = 8;
+let tool = "erase";
+let stepCount = 0;
+
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const idx = (x, y) => y * W + x;
+
+function seedAt(gx, gy, r) {
+  for (let y = Math.floor(gy - r); y <= gy + r; y++) {
+    for (let x = Math.floor(gx - r); x <= gx + r; x++) {
+      if (x < 0 || y < 0 || x >= W || y >= H) continue;
+      if (Math.hypot(x - gx, y - gy) <= r) {
+        const i = idx(x, y);
+        A[i] = 1; R[i] = Math.max(R[i], 1.2); M[i] = Math.max(M[i], 0.3); Hw[i] = 0;
+      }
+    }
+  }
+}
+
+function eraseAt(gx, gy, r) {
+  for (let y = Math.floor(gy - r); y <= gy + r; y++) {
+    for (let x = Math.floor(gx - r); x <= gx + r; x++) {
+      if (x < 0 || y < 0 || x >= W || y >= H) continue;
+      if (Math.hypot(x - gx, y - gy) <= r) {
+        const i = idx(x, y);
+        A[i] = 0; R[i] = 0; M[i] = 0; I[i] *= 0.3; Hw[i] = 1; // wound signal
+      }
+    }
+  }
+}
+
+function reset() {
+  A.fill(0); R.fill(0); I.fill(0); M.fill(0); Hw.fill(0);
+  seedAt(W / 2, H / 2, 2);
+  stepCount = 0;
+}
+
+function stepSimulation() {
+  const growRate = params.growRate, matProd = params.matProd;
+  const inhThresh = params.inhThresh, inhSoft = params.inhSoft;
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const i = idx(x, y);
+      const nA = ((x > 0 ? A[i - 1] : 0) + (x < W - 1 ? A[i + 1] : 0) +
+                  (y > 0 ? A[i - W] : 0) + (y < H - 1 ? A[i + W] : 0)) * 0.25;
+      const nR = ((x > 0 ? R[i - 1] : 0) + (x < W - 1 ? R[i + 1] : 0) +
+                  (y > 0 ? R[i - W] : 0) + (y < H - 1 ? R[i + W] : 0)) * 0.25;
+      const nI = ((x > 0 ? I[i - 1] : 0) + (x < W - 1 ? I[i + 1] : 0) +
+                  (y > 0 ? I[i - W] : 0) + (y < H - 1 ? I[i + W] : 0)) * 0.25;
+      const nM = ((x > 0 ? M[i - 1] : 0) + (x < W - 1 ? M[i + 1] : 0) +
+                  (y > 0 ? M[i - W] : 0) + (y < H - 1 ? M[i + W] : 0)) * 0.25;
+      const nH = ((x > 0 ? Hw[i - 1] : 0) + (x < W - 1 ? Hw[i + 1] : 0) +
+                  (y > 0 ? Hw[i - W] : 0) + (y < H - 1 ? Hw[i + W] : 0)) * 0.25;
+      const a = A[i], r = R[i], ii = I[i], m = M[i], h = Hw[i];
+
+      // Hidden drives.
+      const inhib = clamp((inhThresh * noise[i] - ii) / inhSoft, 0, 1);
+      const wound = clamp(h * 1.4, 0, 1) * clamp(nA * 2.2, 0, 1);
+      const drive = Math.max(clamp(nR, 0, 1) * clamp(nA * 2.4, 0, 1) * inhib, wound);
+
+      let na = a + growRate * drive * (1 - a) - 0.05 * a * clamp(1 - nA * 2, 0, 1);
+      let nr = r + 0.30 * (nR - r) + a * 0.8 * (1 - r * 0.5) - 0.20 * r;
+      let ni = ii + 0.35 * (nI - ii) + a * 0.10 - 0.012 * ii;
+      // Maturity accumulates almost linearly with age, so M encodes each
+      // cell's age (= distance behind the growth frontier): age rings.
+      let nm = m + 0.15 * (nM - m) + a * matProd - 0.0006 * m;
+      let nh = h + 0.35 * (nH - h) - 0.008 * h;
+
+      A2[i] = clamp(na, 0, 1); R2[i] = clamp(nr, 0, 2); I2[i] = clamp(ni, 0, 10);
+      M2[i] = clamp(nm, 0, 40); H2[i] = clamp(nh, 0, 1.5);
+    }
+  }
+  let t;
+  t = A; A = A2; A2 = t;
+  t = R; R = R2; R2 = t;
+  t = I; I = I2; I2 = t;
+  t = M; M = M2; M2 = t;
+  t = Hw; Hw = H2; H2 = t;
+  stepCount++;
+}
+
+function hslToRgb(h, s, l) {
+  h = ((h % 360) + 360) % 360 / 360;
+  s = clamp(s, 0, 1); l = clamp(l, 0, 1);
+  if (s === 0) { const v = Math.round(l * 255); return [v, v, v]; }
+  const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+  const p = 2 * l - q;
+  const f = (t) => {
+    if (t < 0) t += 1; if (t > 1) t -= 1;
+    if (t < 1 / 6) return p + (q - p) * 6 * t;
+    if (t < 1 / 2) return q;
+    if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+    return p;
+  };
+  return [Math.round(f(h + 1 / 3) * 255), Math.round(f(h) * 255), Math.round(f(h - 1 / 3) * 255)];
+}
+
+function render() {
+  const d = img.data;
+  let alive = 0;
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const i = idx(x, y);
+      const a = A[i];
+      if (a > 0.5) alive++;
+      const glow = 10 + Math.round(6 * (1 - y / H)); // dark stage, faint vertical falloff
+      const o = i * 4;
+      if (a < 0.05) {
+        d[o] = 9; d[o + 1] = 9; d[o + 2] = glow + 12;
+      } else {
+        const nA = ((x > 0 ? A[i - 1] : 0) + (x < W - 1 ? A[i + 1] : 0) +
+                    (y > 0 ? A[i - W] : 0) + (y < H - 1 ? A[i + W] : 0)) * 0.25;
+        const edge = clamp(1 - nA * 1.6, 0, 1);
+        const m = M[i];
+        const band = 0.5 + 0.5 * Math.sin(m * params.ringFreq * Math.PI * 2 + grain[i] * 0.7);
+        const hueDelta = ((params.hueB - params.hueA) % 360 + 360) % 360; // wrap-friendly (322 -> 18 passes red, not green)
+        let hue = params.hueA + hueDelta * clamp(m / 20, 0, 1) + hueShift + (band - 0.5) * 26;
+        let li = params.baseLight + band * params.ringAmp + edge * 16;
+        if (Hw[i] > 0.25 && a > 0.3) li += 14 * clamp(Hw[i], 0, 1); // fresh healing glows
+        let [rC, gC, bC] = hslToRgb(hue, params.sat / 100, clamp(li, 0, 92) / 100);
+        const rim = edge * 0.35; // bright living rim
+        rC += (255 - rC) * rim; gC += (255 - gC) * rim; bC += (255 - bC) * rim;
+        const vis = clamp((a - 0.12) / 0.6, 0, 1);
+        d[o]     = Math.round(9 * (1 - vis) + rC * vis);
+        d[o + 1] = Math.round(9 * (1 - vis) + gC * vis);
+        d[o + 2] = Math.round((glow + 12) * (1 - vis) + bC * vis);
+      }
+      d[o + 3] = 255;
+    }
+  }
+  offCtx.putImageData(img, 0, 0);
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(off, 0, 0, W, H);
+  return alive;
+}
+
+/* ------------------------------- UI ------------------------------- */
+const hudAlive = document.getElementById("hudAlive");
+const hudStep = document.getElementById("hudStep");
+const hudState = document.getElementById("hudState");
+const pauseBtn = document.getElementById("pauseBtn");
+
+function setRunning(v) {
+  running = v;
+  pauseBtn.textContent = running ? "⏸ Pause" : "▶ Resume";
+  hudState.textContent = running ? "growing" : "paused";
+}
+pauseBtn.addEventListener("click", () => setRunning(!running));
+document.getElementById("stepBtn").addEventListener("click", () => {
+  setRunning(false); stepSimulation(); render();
+});
+document.getElementById("resetBtn").addEventListener("click", () => { reset(); render(); });
+
+document.getElementById("randomBtn").addEventListener("click", () => {
+  const j = (v, lo, hi) => v * (lo + Math.random() * (hi - lo));
+  params.growRate = j(PRESETS[presetName].growRate, 0.75, 1.3);
+  params.matProd = j(PRESETS[presetName].matProd, 0.65, 1.45);
+  hueShift = Math.round((Math.random() - 0.5) * 90);
+  reset(); render();
+});
+
+function setPreset(name) {
+  presetName = name;
+  params = Object.assign({}, PRESETS[name]);
+  hueShift = 0;
+  document.querySelectorAll(".btn.preset").forEach((b) =>
+    b.classList.toggle("active", b.dataset.preset === name));
+  reset(); render();
+}
+document.querySelectorAll(".btn.preset").forEach((b) =>
+  b.addEventListener("click", () => setPreset(b.dataset.preset)));
+
+const toolErase = document.getElementById("toolErase");
+const toolSeed = document.getElementById("toolSeed");
+function setTool(t) {
+  tool = t;
+  toolErase.classList.toggle("active", t === "erase");
+  toolSeed.classList.toggle("active", t === "seed");
+  toolErase.setAttribute("aria-pressed", String(t === "erase"));
+  toolSeed.setAttribute("aria-pressed", String(t === "seed"));
+  canvas.style.cursor = t === "erase" ? "crosshair" : "copy";
+}
+toolErase.addEventListener("click", () => setTool("erase"));
+toolSeed.addEventListener("click", () => setTool("seed"));
+
+const speedSlider = document.getElementById("speedSlider");
+const speedVal = document.getElementById("speedVal");
+speedSlider.addEventListener("input", () => {
+  stepsPerFrame = parseInt(speedSlider.value, 10);
+  speedVal.textContent = String(stepsPerFrame);
+});
+const brushSlider = document.getElementById("brushSlider");
+const brushVal = document.getElementById("brushVal");
+brushSlider.addEventListener("input", () => {
+  brushR = parseInt(brushSlider.value, 10);
+  brushVal.textContent = String(brushR);
+});
+
+window.addEventListener("keydown", (e) => {
+  if (e.code === "Space" && !/INPUT|BUTTON/.test(document.activeElement.tagName)) {
+    e.preventDefault(); setRunning(!running);
+  }
+});
+
+/* Pointer painting: erase (damage) or seed, with strokes interpolated. */
+let painting = false, lastGX = 0, lastGY = 0;
+function toGrid(e) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    gx: (e.clientX - rect.left) / rect.width * W,
+    gy: (e.clientY - rect.top) / rect.height * H,
+  };
+}
+function applyTool(gx, gy) {
+  if (tool === "erase") eraseAt(gx, gy, brushR);
+  else seedAt(gx, gy, Math.max(2, Math.round(brushR / 2)));
+}
+function strokeTo(gx, gy) {
+  const dist = Math.hypot(gx - lastGX, gy - lastGY);
+  const steps = Math.max(1, Math.ceil(dist));
+  for (let s = 1; s <= steps; s++) {
+    applyTool(lastGX + (gx - lastGX) * s / steps, lastGY + (gy - lastGY) * s / steps);
+  }
+  lastGX = gx; lastGY = gy;
+}
+canvas.addEventListener("pointerdown", (e) => {
+  e.preventDefault();
+  canvas.setPointerCapture(e.pointerId);
+  painting = true;
+  const { gx, gy } = toGrid(e);
+  lastGX = gx; lastGY = gy;
+  applyTool(gx, gy);
+  render();
+});
+canvas.addEventListener("pointermove", (e) => {
+  if (!painting) return;
+  const { gx, gy } = toGrid(e);
+  strokeTo(gx, gy);
+});
+const endStroke = () => { painting = false; };
+canvas.addEventListener("pointerup", endStroke);
+canvas.addEventListener("pointercancel", endStroke);
+
+/* Fit the 160x120 canvas into the stage area at any viewport size. */
+const stageWrap = document.getElementById("stageWrap");
+function fitCanvas() {
+  const availW = Math.max(120, stageWrap.clientWidth - 16);
+  const availH = Math.max(90, stageWrap.clientHeight - 8);
+  const scale = Math.min(availW / W, availH / H);
+  canvas.style.width = Math.floor(W * scale) + "px";
+  canvas.style.height = Math.floor(H * scale) + "px";
+}
+window.addEventListener("resize", fitCanvas);
+
+/* Main loop. */
+let frame = 0;
+function loop() {
+  if (running) {
+    for (let s = 0; s < stepsPerFrame; s++) stepSimulation();
+  }
+  const alive = render();
+  if ((frame++ & 7) === 0) {
+    hudAlive.textContent = Math.round(alive / N * 100) + "%";
+    hudStep.textContent = String(stepCount);
+  }
+  requestAnimationFrame(loop);
+}
+
+/* Test/verification hooks (also handy in devtools). */
+window.__nca = {
+  W, H, PRESETS,
+  get A() { return A; },
+  get stats() {
+    let alive = 0;
+    for (let i = 0; i < N; i++) if (A[i] > 0.5) alive++;
+    return { alive, aliveFrac: alive / N, steps: stepCount, running, preset: presetName, brushR, stepsPerFrame, hueShift };
+  },
+  aliveInDisc(cx, cy, r) {
+    let s = 0, c = 0;
+    for (let y = Math.floor(cy - r); y <= cy + r; y++) {
+      for (let x = Math.floor(cx - r); x <= cx + r; x++) {
+        if (x < 0 || y < 0 || x >= W || y >= H) continue;
+        if (Math.hypot(x - cx, y - cy) <= r) { c++; if (A[idx(x, y)] > 0.5) s++; }
+      }
+    }
+    return c ? s / c : 0;
+  },
+  eraseAt, seedAt, reset, setPreset, setTool,
+  setRunning, step: () => { stepSimulation(); render(); },
+  stepN: (n) => { for (let i = 0; i < n; i++) stepSimulation(); render(); },
+  setSpeed: (v) => { stepsPerFrame = v; speedSlider.value = String(v); speedVal.textContent = String(v); },
+  setBrush: (v) => { brushR = v; brushSlider.value = String(v); brushVal.textContent = String(v); },
+};
+
+reset();
+fitCanvas();
+render();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

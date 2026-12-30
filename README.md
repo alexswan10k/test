@@ -39,6 +39,7 @@ A collection of interactive web-based experiments, games, and tools built with H
 - **Modular Synth**: A modular synthesizer
 - **Multi Note Todo**: A multi-note todo list
 - **Chromatic Gravity Painter**: Full-screen canvas demo where an invisible gravity well steers colorful orbiting particle trails
+- **Neural Cellular Automata — Self-Healing Canvas**: A neural-cellular-automata-style growing texture that organises itself from a single seed pixel — erase/damage it with the brush and watch it regrow and heal in real time, plant new seeds, and switch between Jelly Glow, Coral Bloom and Ember Lichen presets. Hand-tuned local rule (perception → growth/inhibition/wound drives) in plain JS, no trained weights, no dependencies
 - **Particle Fireworks**: A particle fireworks simulation
 - **Kinetic Aurora Canvas**: Full-screen animated aurora ribbons with pointer steering, click/tap color bursts, and reduced-motion support
 - **Personal Expense Survival Calculator**: Calculate how long your savings will last with inflation and investment risk
