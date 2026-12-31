@@ -9,26 +9,26 @@
   'use strict';
 
   var kids = [
-    { word: 'Mia', pic: '👧', cat: 'character', kind: 'child' },
-    { word: 'Leo', pic: '👦', cat: 'character', kind: 'child' },
-    { word: 'Amara', pic: '👧', cat: 'character', kind: 'child' },
-    { word: 'Ravi', pic: '👦', cat: 'character', kind: 'child' },
-    { word: 'Sofia', pic: '👧', cat: 'character', kind: 'child' },
-    { word: 'Kenji', pic: '👦', cat: 'character', kind: 'child' },
-    { word: 'Poppy', pic: '👧', cat: 'character', kind: 'child' },
-    { word: 'Noah', pic: '👦', cat: 'character', kind: 'child' },
-    { word: 'Aisha', pic: '👧', cat: 'character', kind: 'child' },
-    { word: 'Omar', pic: '👦', cat: 'character', kind: 'child' },
-    { word: 'Grace', pic: '👧', cat: 'character', kind: 'child' },
-    { word: 'Finn', pic: '👦', cat: 'character', kind: 'child' },
-    { word: 'Yuki', pic: '👧', cat: 'character', kind: 'child' },
-    { word: 'Hugo', pic: '👦', cat: 'character', kind: 'child' },
-    { word: 'Esme', pic: '👧', cat: 'character', kind: 'child' },
+    { word: 'Emma', pic: '👧', cat: 'character', kind: 'child' },
+    { word: 'Jack', pic: '👦', cat: 'character', kind: 'child' },
+    { word: 'Lily', pic: '👧', cat: 'character', kind: 'child' },
+    { word: 'Tom', pic: '👦', cat: 'character', kind: 'child' },
+    { word: 'Amelia', pic: '👧', cat: 'character', kind: 'child' },
+    { word: 'George', pic: '👦', cat: 'character', kind: 'child' },
+    { word: 'Charlotte', pic: '👧', cat: 'character', kind: 'child' },
+    { word: 'Harry', pic: '👦', cat: 'character', kind: 'child' },
+    { word: 'Sophie', pic: '👧', cat: 'character', kind: 'child' },
+    { word: 'Oliver', pic: '👦', cat: 'character', kind: 'child' },
+    { word: 'Freya', pic: '👧', cat: 'character', kind: 'child' },
     { word: 'Sam', pic: '👦', cat: 'character', kind: 'child' },
-    { word: 'Nia', pic: '👧', cat: 'character', kind: 'child' },
-    { word: 'Zac', pic: '👦', cat: 'character', kind: 'child' },
-    { word: 'Lila', pic: '👧', cat: 'character', kind: 'child' },
-    { word: 'Ezra', pic: '👦', cat: 'character', kind: 'child' }
+    { word: 'Isla', pic: '👧', cat: 'character', kind: 'child' },
+    { word: 'Ben', pic: '👦', cat: 'character', kind: 'child' },
+    { word: 'Ruby', pic: '👧', cat: 'character', kind: 'child' },
+    { word: 'James', pic: '👦', cat: 'character', kind: 'child' },
+    { word: 'Emily', pic: '👧', cat: 'character', kind: 'child' },
+    { word: 'William', pic: '👦', cat: 'character', kind: 'child' },
+    { word: 'Grace', pic: '👧', cat: 'character', kind: 'child' },
+    { word: 'Leo', pic: '👦', cat: 'character', kind: 'child' }
   ];
 
   var creatures = [
