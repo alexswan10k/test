@@ -73,12 +73,16 @@ header .sub {
 main {
   flex: 1;
   min-height: 0;
+  /* Flex fallback for Safari < 10.1 (no CSS Grid); grid overrides below. */
+  display: flex;
+  flex-direction: row;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 302px;
 }
 
 .stage-wrap {
   position: relative;
+  flex: 1 1 auto;
   min-width: 0;
   min-height: 0;
   background: #04101e;
@@ -86,7 +90,7 @@ main {
 
 #stage {
   position: absolute;
-  inset: 0;
+  top: 0; right: 0; bottom: 0; left: 0;
   width: 100%;
   height: 100%;
   display: block;
@@ -106,10 +110,12 @@ main {
   border: 1px solid var(--border);
   border-radius: 999px;
   padding: 6px 12px;
+  -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }
 
 aside {
+  flex: 0 0 302px;
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
@@ -137,10 +143,14 @@ aside {
 }
 
 .preset-grid {
+  /* Flex fallback for Safari < 10.1; grid overrides below. */
+  display: flex;
+  flex-wrap: wrap;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 7px;
 }
+.preset-grid .preset-btn { flex: 1 1 45%; }
 
 button {
   font-family: inherit;
@@ -156,7 +166,7 @@ button {
   border-radius: 10px;
   cursor: pointer;
   font-size: 0.85rem;
-  font-weight: 650;
+  font-weight: 700;
   transition: background 0.15s, border-color 0.15s, transform 0.15s;
 }
 
@@ -238,10 +248,12 @@ a:focus-visible {
 @media (max-width: 760px) {
   header .sub { display: none; }
   main {
+    flex-direction: column;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) auto;
   }
   aside {
+    flex: 0 0 auto;
     border-left: none;
     border-top: 1px solid var(--border);
     max-height: 42vh;
