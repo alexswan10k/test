@@ -38,7 +38,8 @@
   }
   #controls {
     flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
-    gap: 5px 8px; padding: 6px 10px calc(6px + env(safe-area-inset-bottom, 0px));
+    gap: 5px 8px; padding: 6px 10px;
+    padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
     background: rgba(12,12,26,.72); border-top: 1px solid rgba(140,140,255,.14);
   }
   .btn {
@@ -396,23 +397,50 @@ function strokeTo(gx, gy) {
   }
   lastGX = gx; lastGY = gy;
 }
-canvas.addEventListener("pointerdown", (e) => {
-  e.preventDefault();
-  canvas.setPointerCapture(e.pointerId);
+function beginStroke(e) {
   painting = true;
-  const { gx, gy } = toGrid(e);
-  lastGX = gx; lastGY = gy;
-  applyTool(gx, gy);
+  const g = toGrid(e);
+  lastGX = g.gx; lastGY = g.gy;
+  applyTool(g.gx, g.gy);
   render();
-});
-canvas.addEventListener("pointermove", (e) => {
+}
+function moveStroke(e) {
   if (!painting) return;
-  const { gx, gy } = toGrid(e);
-  strokeTo(gx, gy);
-});
+  const g = toGrid(e);
+  strokeTo(g.gx, g.gy);
+}
 const endStroke = () => { painting = false; };
-canvas.addEventListener("pointerup", endStroke);
-canvas.addEventListener("pointercancel", endStroke);
+if ("PointerEvent" in window) {
+  canvas.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    beginStroke(e);
+  });
+  canvas.addEventListener("pointermove", moveStroke);
+  canvas.addEventListener("pointerup", endStroke);
+  canvas.addEventListener("pointercancel", endStroke);
+} else {
+  /* iOS < 13 / old Safari: no Pointer Events — use touch + mouse. */
+  canvas.addEventListener("touchstart", (e) => {
+    e.preventDefault();
+    const t = e.touches[0];
+    beginStroke({ clientX: t.clientX, clientY: t.clientY });
+  }, false);
+  canvas.addEventListener("touchmove", (e) => {
+    e.preventDefault();
+    const t = e.touches[0];
+    moveStroke({ clientX: t.clientX, clientY: t.clientY });
+  }, false);
+  canvas.addEventListener("touchend", endStroke, false);
+  canvas.addEventListener("touchcancel", endStroke, false);
+  canvas.addEventListener("mousedown", (e) => {
+    if (e.button !== 0) return;
+    beginStroke(e);
+  });
+  canvas.addEventListener("mousemove", moveStroke);
+  canvas.addEventListener("mouseup", endStroke);
+  canvas.addEventListener("mouseleave", endStroke);
+}
 
 /* Fit the 160x120 canvas into the stage area at any viewport size. */
 const stageWrap = document.getElementById("stageWrap");

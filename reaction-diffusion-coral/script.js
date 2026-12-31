@@ -300,22 +300,14 @@ function pointerGrid(e) {
   };
 }
 
-canvas.addEventListener('pointerdown', function (e) {
-  if (e.pointerType === 'mouse' && e.button !== 0) return;
-  const p = pointerGrid(e);
-  if (!p) return;
+function beginPaint(p) {
   painting = true;
   lastGX = p.x;
   lastGY = p.y;
-  try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* capture is best-effort */ }
   paintAt(p.x, p.y);
-  e.preventDefault();
-});
-
-canvas.addEventListener('pointermove', function (e) {
+}
+function movePaint(p) {
   if (!painting) return;
-  const p = pointerGrid(e);
-  if (!p) return;
   const dx = p.x - lastGX;
   const dy = p.y - lastGY;
   const dist = Math.sqrt(dx * dx + dy * dy);
@@ -325,15 +317,59 @@ canvas.addEventListener('pointermove', function (e) {
   }
   lastGX = p.x;
   lastGY = p.y;
-  e.preventDefault();
-});
-
+}
 function endPaint() {
   painting = false;
 }
-canvas.addEventListener('pointerup', endPaint);
-canvas.addEventListener('pointercancel', endPaint);
-canvas.addEventListener('lostpointercapture', endPaint);
+if (typeof window.PointerEvent !== 'undefined') {
+  canvas.addEventListener('pointerdown', function (e) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const p = pointerGrid(e);
+    if (!p) return;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* capture is best-effort */ }
+    beginPaint(p);
+    e.preventDefault();
+  });
+  canvas.addEventListener('pointermove', function (e) {
+    if (!painting) return;
+    const p = pointerGrid(e);
+    if (!p) return;
+    movePaint(p);
+    e.preventDefault();
+  });
+  canvas.addEventListener('pointerup', endPaint);
+  canvas.addEventListener('pointercancel', endPaint);
+  canvas.addEventListener('lostpointercapture', endPaint);
+} else {
+  /* iOS < 13 / old Safari: no Pointer Events — use touch + mouse. */
+  canvas.addEventListener('touchstart', function (e) {
+    e.preventDefault();
+    const t = e.touches[0];
+    const p = pointerGrid({ clientX: t.clientX, clientY: t.clientY });
+    if (p) beginPaint(p);
+  }, false);
+  canvas.addEventListener('touchmove', function (e) {
+    e.preventDefault();
+    if (!painting || !e.touches.length) return;
+    const t = e.touches[0];
+    const p = pointerGrid({ clientX: t.clientX, clientY: t.clientY });
+    if (p) movePaint(p);
+  }, false);
+  canvas.addEventListener('touchend', endPaint, false);
+  canvas.addEventListener('touchcancel', endPaint, false);
+  canvas.addEventListener('mousedown', function (e) {
+    if (e.button !== 0) return;
+    const p = pointerGrid(e);
+    if (p) beginPaint(p);
+  });
+  canvas.addEventListener('mousemove', function (e) {
+    if (!painting) return;
+    const p = pointerGrid(e);
+    if (p) movePaint(p);
+  });
+  canvas.addEventListener('mouseup', endPaint);
+  canvas.addEventListener('mouseleave', endPaint);
+}
 
 presetBtns.forEach(function (btn) {
   btn.addEventListener('click', function () {
