@@ -101,6 +101,12 @@
     function (ctx) {
       var toks = [T(ctx.hero), P('goes'), P('to'), P('the'), T(ctx.place), P('with')];
       return makeSentence(toks.concat(friendTokens(ctx.friend)));
+    },
+    function (ctx) {
+      return makeSentence([T(ctx.hero), P('gets'), P('dressed'), P('and'), P('goes'), P('to'), P('the'), T(ctx.place)]);
+    },
+    function (ctx) {
+      return makeSentence([T(ctx.hero), P('wakes'), P('up'), P('early'), P('and'), P('goes'), P('to'), P('the'), T(ctx.place)]);
     }
   ];
 
@@ -130,6 +136,21 @@
     function (ctx) {
       var toks = [T(ctx.hero), P('meets')];
       return makeSentence(toks.concat(friendTokens(ctx.friend)).concat([P('at'), P('the'), T(ctx.place2)]));
+    },
+    function (ctx) {
+      var a = pickExcluding(D.CREATURES, ctx.hero.word);
+      ctx.animal = a;
+      return makeSentence([T(ctx.hero), P('hears'), artTok(a.word), T(a), P('near'), P('the'), T(ctx.place)]);
+    },
+    function (ctx) {
+      var f = pick(D.FOODS);
+      ctx.food = f;
+      return makeSentence([T(ctx.hero), P('picks'), P('up')].concat(foodPhrase(f)));
+    },
+    function (ctx) {
+      var o = pick(D.OBJECTS);
+      ctx.object = o;
+      return makeSentence([T(ctx.hero), P('finds'), artTok(o.word), T(o), P('under'), P('a'), { w: 'bush', speak: 'bush', pic: '🌿', cat: 'place' }]);
     }
   ];
 
@@ -154,8 +175,88 @@
     },
     function (ctx) {
       return makeSentence([T(ctx.hero), P('sings'), P('a'), P('happy', '😊'), P('song', '🎵')]);
+    },
+    function (ctx) {
+      var f = ctx.food || pick(D.FOODS);
+      ctx.food = f;
+      var toks = [T(ctx.hero), P('gives')].concat(foodPhrase(f)).concat([P('to')]);
+      return makeSentence(toks.concat(friendTokens(ctx.friend)));
+    },
+    function (ctx) {
+      var toks = [T(ctx.hero), P('draws'), P('a'), P('picture', '✏️'), P('of')];
+      if (ctx.animal) return makeSentence(toks.concat([artTok(ctx.animal.word), T(ctx.animal)]));
+      return makeSentence(toks.concat([P('the'), T(ctx.place)]));
+    },
+    function (ctx) {
+      var o = ctx.object || pick(D.OBJECTS);
+      ctx.object = o;
+      return makeSentence([T(ctx.hero), P('catches'), artTok(o.word), T(o), P('and'), P('laughs', '😆')]);
+    },
+    function (ctx) {
+      var toks = [T(ctx.hero), P('helps')];
+      return makeSentence(toks.concat(friendTokens(ctx.friend)).concat([P('find'), P('a'), P('way', '🗺️')]));
     }
   ];
+
+  /* -------- Problem + resolution beats: a small hiccup, then fixed -------- */
+  var PROBLEM = [
+    function (ctx) {
+      if (!ctx.object) return null;
+      ctx.problemKind = 'object';
+      return makeSentence([T(ctx.hero), P('drops'), artTok(ctx.object.word), T(ctx.object)]);
+    },
+    function (ctx) {
+      if (!ctx.animal) return null;
+      ctx.problemKind = 'animal';
+      return makeSentence([artTok(ctx.animal.word), T(ctx.animal), P('hides', '🙈')]);
+    },
+    function (ctx) {
+      if (!ctx.food) return null;
+      ctx.problemKind = 'food';
+      return makeSentence([T(ctx.hero), P('drops')].concat(foodPhrase(ctx.food)));
+    },
+    function (ctx) {
+      ctx.problemKind = 'rain';
+      return makeSentence([P('Then'), P('it'), P('starts'), P('to'), P('rain', '🌧️')]);
+    }
+  ];
+  var RESOLUTION = [
+    function (ctx) {
+      if (ctx.problemKind === 'object') return makeSentence([T(ctx.hero), P('picks'), P('it'), P('up')]);
+      return null;
+    },
+    function (ctx) {
+      if (ctx.problemKind === 'animal') return makeSentence([artTok(ctx.animal.word), T(ctx.animal), P('comes'), P('out')]);
+      return null;
+    },
+    function (ctx) {
+      if (ctx.problemKind === 'food') return makeSentence([T(ctx.hero), P('picks'), P('it'), P('up')]);
+      return null;
+    },
+    function (ctx) {
+      if (ctx.problemKind === 'rain') {
+        var toks = [T(ctx.hero), P('and')];
+        return makeSentence(toks.concat(friendTokens(ctx.friend)).concat([P('run', '🏃'), P('under'), P('a'), { w: 'tree', speak: 'tree', pic: '🌳', cat: 'object' }]));
+      }
+      return null;
+    },
+    function (ctx) {
+      /* Fallback: hero tries again and makes it work. */
+      return makeSentence([T(ctx.hero), P('tries'), P('again'), P('and'), P('succeeds', '🎉')]);
+    }
+  ];
+  /* Specific beats (object/animal/food) always win over the generic
+     rain/fallback ones, so the resolution always matches the problem. */
+  function pickProblem(ctx) {
+    var i, s;
+    for (i = 0; i < PROBLEM.length - 1; i++) { s = PROBLEM[i](ctx); if (s) return s; }
+    return PROBLEM[PROBLEM.length - 1](ctx);
+  }
+  function pickResolution(ctx) {
+    var i, s;
+    for (i = 0; i < RESOLUTION.length - 1; i++) { s = RESOLUTION[i](ctx); if (s) return s; }
+    return RESOLUTION[RESOLUTION.length - 1](ctx);
+  }
 
   var MIDDLE = [
     function (ctx) {
@@ -172,6 +273,13 @@
     },
     function (ctx) {
       return makeSentence([T(ctx.hero), P('plays'), P('in'), P('the'), T(ctx.place2)]);
+    },
+    function (ctx) {
+      var toks = [T(ctx.hero), P('and')];
+      return makeSentence(toks.concat(friendTokens(ctx.friend)).concat([P('laugh'), P('together', '😆')]));
+    },
+    function (ctx) {
+      return makeSentence([T(ctx.hero), P('rests'), P('and'), P('looks'), P('at'), P('the'), P('sky', '🌤️')]);
     }
   ];
 
@@ -187,6 +295,12 @@
     function (ctx) {
       var toks = [T(ctx.hero), P('says'), P('thank', '💛'), P('you'), P('to')];
       return makeSentence(toks.concat(friendTokens(ctx.friend)));
+    },
+    function (ctx) {
+      return makeSentence([T(ctx.hero), P('is'), P('very'), P('happy', '😊')], '!');
+    },
+    function (ctx) {
+      return makeSentence([T(ctx.hero), P('says'), P('That'), P('was'), P('fun', '🎉')], '!');
     }
   ];
 
@@ -195,9 +309,17 @@
     var ctx = makeCtx();
     var sentences = [
       pick(INTRO)(ctx),
-      pick(DISCOVERY)(ctx),
-      pick(ACTION)(ctx)
+      pick(DISCOVERY)(ctx)
     ];
+    if (rand() < 0.8) {
+      var problem = pickProblem(ctx);
+      if (problem) {
+        sentences.push(problem);
+        var res = pickResolution(ctx);
+        if (res) sentences.push(res);
+      }
+    }
+    sentences.push(pick(ACTION)(ctx));
     if (rand() < 0.5) sentences.push(pick(MIDDLE)(ctx));
     sentences.push(pick(ENDING)(ctx));
     var keys = [], i;
